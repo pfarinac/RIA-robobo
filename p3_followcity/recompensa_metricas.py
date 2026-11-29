@@ -77,6 +77,7 @@ class Evaluador:
         self.paradas_guia = 0
         self.paradas_superadas = 0
         self._parada = None                 # estado de la parada en curso
+        self._t_guia_tapando = None         # último instante con el guía cerca tapando el carril
         self.paradas_estimadas = 0
         self.paradas_superadas_estimadas = 0
         self._parada_est = None
@@ -109,13 +110,21 @@ class Evaluador:
         if paso.guia_tiempo_perdido_s >= self.s.tiempo_max_sin_guia_s:
             return 'guia_perdido'
         # Con el guía visible y cerca, el propio guía (blanco) tapa las líneas: no es
-        # una salida del carril, así que se tolera más tiempo sin carril válido.
-        # (Entrenamiento del 28/11: el 30 % de los episodios acababa en
-        # carril_perdido con el robot centrado, a 0,35 m del guía parado.)
-        limite = self.s.tiempo_max_sin_carril_s
-        if paso.guia_visible and paso.guia_tamano >= self.m.tamano_cerca_parada:
-            limite = max(limite, self.s.tiempo_max_sin_carril_guia_cerca_s)
-        if paso.carril_tiempo_sin_s >= limite:
+        # una salida del carril. Mientras lo tapa se toleran hasta
+        # tiempo_max_sin_carril_guia_cerca_s; cuando deja de taparlo (gira, se aleja),
+        # el tiempo sin carril se cuenta desde ese momento y no desde el último carril
+        # válido. (Entrenamientos del 28/11: la mayoría de los carril_perdido eran con
+        # el robot centrado y el guía delante.)
+        tapando = paso.guia_visible and paso.guia_tamano >= self.m.tamano_cerca_parada
+        sin = paso.carril_tiempo_sin_s
+        if tapando:
+            self._t_guia_tapando = paso.t
+            limite = max(self.s.tiempo_max_sin_carril_s, self.s.tiempo_max_sin_carril_guia_cerca_s)
+        else:
+            limite = self.s.tiempo_max_sin_carril_s
+            if self._t_guia_tapando is not None:
+                sin = min(sin, paso.t - self._t_guia_tapando)
+        if sin >= limite:
             return 'carril_perdido'
         return ''
 

@@ -66,6 +66,8 @@
     "escala_desplazamiento": 1.0,
     "escala_angulo_rad": 0.524,
     "validez_min": 0.4,
+    "exclusion_margen_x": 0.15,
+    "exclusion_margen_y_px": 40,
     "_doc": {
       "roi_y_inicio_frac": "fracción [0,1] de la altura: inicio de la región de interés (desde arriba). Debe quedar por debajo del horizonte",
       "roi_y_fin_frac": "fracción [0,1] de la altura: fin de la región de interés",
@@ -81,7 +83,9 @@
       "tolerancia_ancho": "fracción del ancho de carril: distancia máxima de un tramo a la línea predicha para asignarlo",
       "escala_desplazamiento": "adimensional: factor sobre el desplazamiento en anchos de carril (1 = sin corrección)",
       "escala_angulo_rad": "radianes: ángulo que se normaliza a 1 (0,524 rad = 30°)",
-      "validez_min": "adimensional [0,1]: por debajo, el carril se considera no válido"
+      "validez_min": "adimensional [0,1]: por debajo, el carril se considera no válido",
+      "exclusion_margen_x": "fracción de la anchura de la caja del guía que se añade a cada lado de la zona que el carril ignora (el guía es blanco y su cuerpo sobresale de la caja). Antes 0,35: a la distancia de seguimiento tapaba casi toda la imagen; 0,15 recupera líneas sin confundir el cuerpo del guía (probado con 150 imágenes del 28/11)",
+      "exclusion_margen_y_px": "píxeles que la zona ignorada se extiende por debajo de la caja del guía"
     }
   },
   "guia": {
@@ -135,7 +139,7 @@
   "seguridad": {
     "periodo_control_s": 0.25,
     "periodo_reenvio_cmd_vel_s": 0.2,
-    "tiempo_max_sin_carril_s": 2.0,
+    "tiempo_max_sin_carril_s": 4.0,
     "tiempo_max_sin_guia_s": 3.0,
     "ir_saturacion": 1000.0,
     "ir_indices_frontales": [
@@ -150,7 +154,7 @@
     "_doc": {
       "periodo_control_s": "segundos: periodo del bucle de la política (un paso de RL)",
       "periodo_reenvio_cmd_vel_s": "segundos: periodo de reenvío de cmd_vel (< 0,5 s del watchdog del puente). A 10 Hz el simulador avisa \"You are sending too many messages\", por eso 0,2 s",
-      "tiempo_max_sin_carril_s": "segundos: sin carril válido durante este tiempo se activa la parada operativa",
+      "tiempo_max_sin_carril_s": "segundos: sin carril válido durante este tiempo se activa la parada operativa. 4 s (antes 2): el detector modela las líneas como rectas y en curvas cerradas deja de validarlas unos segundos; en el entrenamiento del 28/11 (v3) 31 de 32 paradas por carril eran con el robot dentro del carril",
       "tiempo_max_sin_guia_s": "segundos: sin ver al guía durante este tiempo se activa la parada operativa",
       "ir_saturacion": "unidades brutas del IR: valor que se normaliza a 1",
       "ir_indices_frontales": "lista de índices: sensores frontales en base/ir (orden del puente: FrontLL, FrontL, FrontC, FrontR, FrontRR, BackL, BackC, BackR)",

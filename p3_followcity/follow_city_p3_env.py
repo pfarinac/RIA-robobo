@@ -284,7 +284,9 @@ class FollowCityP3Env(gym.Env):
     # ------------------------------------------------------------------
     def _observar(self):
         og = self.guia.observar()
-        zona = self.guia.percepcion.zona_exclusion()
+        c = self.perfil.carril
+        zona = self.guia.percepcion.zona_exclusion(margen_x=c.exclusion_margen_x,
+                                                   margen_y_px=c.exclusion_margen_y_px)
         oc = self.carril.observar(excluir=[zona] if zona else None)
         if self.aleatorizar and og.visible and self.rng.random() < self.perfil.aleatorizacion.prob_perder_guia:
             og.visible, og.x, og.tamano = 0.0, 0.0, 0.0      # detección perdida simulada
@@ -500,8 +502,22 @@ class FollowCityP3Env(gym.Env):
         img, _ = self.carril.ultima_imagen()
         if img is None:
             return
-        img = PercepcionCarril.dibujar(img, oc)
+        carpeta = self.registros.carpeta / 'imagenes'
+        nombre = 'ep{:03d}_p{:04d}'.format(self.episodio, self.pasos)
+        # Copia sin dibujos (PNG, sin pérdidas) y la caja del guía, para poder repetir
+        # la percepción del carril fuera de línea con otros parámetros.
+        crudas = carpeta / 'crudas'
+        crudas.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(crudas / (nombre + '.png')), img)
         b = og.bruta or {}
+        nueva = not (crudas / 'detecciones.csv').exists()
+        with open(crudas / 'detecciones.csv', 'a', encoding='utf-8') as f:
+            if nueva:
+                f.write('imagen,visible,x_px,y_px,ancho_px,alto_px,tamano,carril_valido\n')
+            f.write('{},{:.0f},{},{},{},{},{:.3f},{:.0f}\n'.format(
+                nombre + '.png', og.visible, b.get('x_px', ''), b.get('y_px', ''),
+                b.get('ancho_px', ''), b.get('alto_px', ''), og.tamano, oc.valido))
+        img = PercepcionCarril.dibujar(img, oc)
         if b:
             x, y, an, al = b['x_px'], b['y_px'], b['ancho_px'], b['alto_px']
             color = (0, 0, 255) if og.visible else (128, 128, 128)
@@ -511,9 +527,7 @@ class FollowCityP3Env(gym.Env):
         cv2.putText(img, 'ep{} p{} guia vis={:.0f} tam={:.2f} | v={:.2f} w={:+.2f}'.format(
             self.episodio, self.pasos, og.visible, og.tamano, v, w), (4, alto - 6),
             cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1)
-        carpeta = self.registros.carpeta / 'imagenes'
-        carpeta.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(carpeta / 'ep{:03d}_p{:04d}.jpg'.format(self.episodio, self.pasos)), img)
+        cv2.imwrite(str(carpeta / (nombre + '.jpg')), img)
 
     def _cerrar_episodio(self, completado, motivo):
         if self._fin_registrado:
