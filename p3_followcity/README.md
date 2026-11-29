@@ -139,6 +139,11 @@ Afectan a cómo se usa todo esto, así que conviene tenerlas presentes:
   primer entrenamiento (28/11) falló tras 79 reinicios. Por eso para entrenar es mejor dejar
   que el script gestione el puente (sin `--puente-externo`): si un reinicio lo rompe, lo
   relanza y sigue.
+- **Versión 3 del entrenamiento (28/11, noche).** Episodios de entrenamiento de 120 s (con
+  60 s, al empezar siempre en la posición inicial, solo se entrenaba el primer minuto del
+  recorrido); la zona que el carril ignora alrededor del guía pasa de ±35 % a ±15 % de su
+  caja (`carril.exclusion_margen_x`), y el tiempo sin carril se cuenta desde que el guía
+  deja de taparlo. Versiones anteriores guardadas en `versiones/`.
 - **SAC actualiza la red al final de cada episodio**, con el robot parado. Con una
   actualización por paso (como en la P1), en el contenedor cada paso pasaba de 0,26 s a
   ~0,9 s: el robot recibía órdenes a ~1 Hz y los episodios acababan por carril o guía

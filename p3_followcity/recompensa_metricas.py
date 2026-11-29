@@ -77,6 +77,7 @@ class Evaluador:
         self.paradas_guia = 0
         self.paradas_superadas = 0
         self._parada = None                 # estado de la parada en curso
+        self._t_guia_tapando = None         # último instante con el guía cerca tapando el carril
         self.paradas_estimadas = 0
         self.paradas_superadas_estimadas = 0
         self._parada_est = None
@@ -108,7 +109,22 @@ class Evaluador:
             return 'contacto'
         if paso.guia_tiempo_perdido_s >= self.s.tiempo_max_sin_guia_s:
             return 'guia_perdido'
-        if paso.carril_tiempo_sin_s >= self.s.tiempo_max_sin_carril_s:
+        # Con el guía visible y cerca, el propio guía (blanco) tapa las líneas: no es
+        # una salida del carril. Mientras lo tapa se toleran hasta
+        # tiempo_max_sin_carril_guia_cerca_s; cuando deja de taparlo (gira, se aleja),
+        # el tiempo sin carril se cuenta desde ese momento y no desde el último carril
+        # válido. (Entrenamientos del 28/11: la mayoría de los carril_perdido eran con
+        # el robot centrado y el guía delante.)
+        tapando = paso.guia_visible and paso.guia_tamano >= self.m.tamano_cerca_parada
+        sin = paso.carril_tiempo_sin_s
+        if tapando:
+            self._t_guia_tapando = paso.t
+            limite = max(self.s.tiempo_max_sin_carril_s, self.s.tiempo_max_sin_carril_guia_cerca_s)
+        else:
+            limite = self.s.tiempo_max_sin_carril_s
+            if self._t_guia_tapando is not None:
+                sin = min(sin, paso.t - self._t_guia_tapando)
+        if sin >= limite:
             return 'carril_perdido'
         return ''
 
@@ -131,6 +147,15 @@ class Evaluador:
             desglose['separacion'] = 0.0
         if not paso.guia_visible:
             desglose['guia_no_visible'] = -R.penalizacion_guia_no_visible
+
+        # Acercamiento: la campana anterior es casi 0 a partir de ~0,6 m, así que lejos
+        # del guía no había nada que empujara a alcanzarlo (entrenamiento del 28/11: el
+        # 58 % de los episodios acababa en guia_lejos yendo a ~0,10 m/s con el guía a
+        # ~0,19 m/s). Término lineal: máximo en el objetivo o más cerca, 0 al perderlo.
+        if priv.distancia_m is not None and R.peso_acercamiento > 0:
+            exceso = (priv.distancia_m - self.m.separacion_objetivo_m) / max(
+                self.m.distancia_perdido_m - self.m.separacion_objetivo_m, 1e-6)
+            desglose['acercamiento'] = R.peso_acercamiento * (1.0 - _recortar(exceso, 0.0, 1.0))
 
         # Carril: centrado (con verdad si existe; si no, con la percepción).
         if priv.lateral_m is not None:

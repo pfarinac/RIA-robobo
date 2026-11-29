@@ -1,0 +1,6 @@
+episodio,configuracion,perfil,modo,duracion_s,factor_v,factor_w,pasos,completado_sin_intervencion,motivo_fin,salidas_carril_pct_pasos,salidas_carril_eventos,salidas_carril_pct_pasos_estimada,contactos,paradas_guia,paradas_superadas,paradas_estimadas,paradas_superadas_estimadas,separacion_en_banda_pct_pasos,separacion_media_m,desviacion_media_abs_deg,desviacion_menor_15_pct_pasos,separacion_min_m
+1,C4,sim,evaluacion,25.46,1.0,1.0,98,0,guia_lejos,9.18,1,14.29,0,0,0,0,0,33.67,0.5146,4.6,89.8,0.3289
+2,C4,sim,evaluacion,33.41,1.0,1.0,129,0,guia_lejos,6.98,1,24.03,0,1,1,0,0,54.26,0.4405,4.09,97.67,0.2321
+3,C4,sim,evaluacion,31.37,1.0,1.0,121,0,carril_perdido,4.96,1,17.36,0,1,1,0,0,58.68,0.4408,3.92,98.35,0.2239
+4,C4,sim,evaluacion,123.25,1.0,1.0,480,1,completado,3.75,2,21.88,0,4,3,0,0,52.71,0.4605,5.18,91.25,0.1819
+5,C4,sim,evaluacion,91.31,1.0,1.0,355,0,guia_lejos,0.85,1,32.11,0,3,2,0,0,54.08,0.419,5.34,91.83,0.2045
