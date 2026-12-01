@@ -629,7 +629,8 @@ al tiempo máximo (60 s entrenando, 120 s evaluando) sin nada de lo anterior.
 **Reinicio.** En sim, `reset_simulation`: ambos robots a la posición inicial de la escena, el
 seguidor parado y el guía esperando a que se acerque. Después se fija el tilt, se comprueba que
 el robot responde y llegan imágenes (si no, se relanza el puente) y se espera a tener 3
-imágenes seguidas con guía visible y carril válido. `simulacion.modo_reinicio = "colocar"`
+imágenes seguidas con guía visible y carril válido. El reconocimiento del guía se solicita
+después de lanzar el puente y tras cada reinicio de la simulación. `simulacion.modo_reinicio = "colocar"`
 deja el reinicio antiguo con `set_robot_location`, solo para depurar. En real se detiene el
 robot y se espera a que el operador lo coloque.
 
