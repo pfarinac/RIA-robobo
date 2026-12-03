@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Mueve el Robobo hacia delante en RoboboSim durante un tiempo limitado.
+"""Mueve el Robobo hacia delante durante un tiempo limitado.
 
 No usa la percepción del guía ni del carril. Publica cmd_vel a la frecuencia
-del perfil y envía una orden de parada al terminar o al pulsar Ctrl+C.
+del perfil y envía una orden de parada al terminar o al pulsar Ctrl+C. Con el
+perfil real pide confirmación y limita el movimiento a 5 segundos.
 
     python3 herramientas/avanzar_recto.py --perfil sim --velocidad 0.05 --duracion 10
+    python3 herramientas/avanzar_recto.py --perfil real --velocidad 0.10 --duracion 3
 """
 
 import argparse
@@ -26,18 +28,21 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--velocidad', type=float, default=0.05,
                         help='velocidad lineal en m/s (por defecto: 0.05)')
-    parser.add_argument('--duracion', type=float, default=10.0,
-                        help='duración en segundos, máximo 30 (por defecto: 10)')
+    parser.add_argument('--duracion', type=float, default=None,
+                        help='duración en segundos (por defecto: 10 en sim, 3 en real)')
     args = parser.parse_args()
 
     perfil = cargar_perfil(args.perfil)
-    if not perfil.es_simulacion:
-        parser.error('este script solo permite el perfil sim')
+    duracion_por_defecto = 10.0 if perfil.es_simulacion else 3.0
+    duracion_maxima = 30.0 if perfil.es_simulacion else 5.0
+    if args.duracion is None:
+        args.duracion = duracion_por_defecto
     if not 0.0 < args.velocidad <= perfil.politica.v_max_m_s:
         parser.error('--velocidad debe ser mayor que 0 y no superar {:.3f} m/s'
                      .format(perfil.politica.v_max_m_s))
-    if not 0.0 < args.duracion <= 30.0:
-        parser.error('--duracion debe estar entre 0 y 30 segundos')
+    if not 0.0 < args.duracion <= duracion_maxima:
+        parser.error('--duracion debe estar entre 0 y {:.0f} segundos para el perfil {}'
+                     .format(duracion_maxima, perfil.nombre))
 
     rclpy.init()
     nodo = Node('p3_avanzar_recto')
@@ -60,6 +65,11 @@ def main():
             raise RuntimeError(
                 'No hay suscriptor ROS para {}. Comprueba que el puente está activo.'
                 .format(perfil.topic('topic_cmd_vel')))
+
+        if not perfil.es_simulacion:
+            print('ROBOT REAL: comprueba que hay espacio libre delante y que alguien '
+                  'puede detenerlo.', flush=True)
+            input('Pulsa Enter para avanzar (Ctrl+C para cancelar)...')
 
         print('Avance recto a {:.3f} m/s durante {:.1f} s. Ctrl+C para parar.'
               .format(args.velocidad, args.duracion), flush=True)

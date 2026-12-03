@@ -110,6 +110,9 @@ python3 herramientas/inspeccionar_guia.py --perfil real          # Ctrl+C para s
 python3 herramientas/avanzar_recto.py --perfil real --velocidad 0.10 --duracion 3
 ```
 
+Con `--perfil real`, el script pide confirmación antes de mover el robot y limita
+cada avance a 5 segundos. Dejad espacio libre delante; `Ctrl+C` ordena la parada.
+
 Ajustes en `perfiles/perfil_real.json` según lo que salga:
 - **Resolución:** si no es 480×640, cambiad `camara.resolucion_ancho_px` / `resolucion_alto_px`
   y `guia.ancho_imagen_px` / `alto_imagen_px`.
