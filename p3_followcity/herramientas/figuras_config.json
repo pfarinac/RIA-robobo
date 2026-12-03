@@ -1,0 +1,72 @@
+{
+  "_doc": "Qué registros usa herramientas/figuras.py. Rutas relativas a p3_followcity. 'color' es el índice en la paleta (orden fijo): la misma versión lleva siempre el mismo color.",
+  "entrenamientos": [
+    {
+      "nombre": "v1",
+      "color": 0,
+      "duracion_max_s": 60,
+      "tramos": [
+        {"carpeta": "versiones/v1/registros/sac_seed2026_entrenamiento_C4_20261128_141530"}
+      ]
+    },
+    {
+      "nombre": "v2",
+      "color": 1,
+      "duracion_max_s": 60,
+      "tramos": [
+        {"carpeta": "versiones/v2/registros/sac_seed2026_entrenamiento_C4_20261128_170054"}
+      ]
+    },
+    {
+      "nombre": "v3 → v4",
+      "color": 2,
+      "duracion_max_s": 120,
+      "tramos": [
+        {"carpeta": "versiones/v3/registros/sac_seed2026_entrenamiento_C4_20261128_210005"},
+        {"carpeta": "versiones/v4_final/registros/sac_seed2026_entrenamiento_C4_20261129_121255",
+         "nota": "v4: carril 4 s"}
+      ]
+    }
+  ],
+  "evaluaciones": [
+    {
+      "nombre": "Control a mano",
+      "referencia": true,
+      "carpeta": "registros/evaluacion/heuristica_evaluacion_C4_20261128_132516",
+      "nota": "controlador heurístico (sin aprendizaje), mismo protocolo de 120 s. Sustituir por una evaluación con el perfil final (ver figuras/LEEME.md)."
+    },
+    {
+      "nombre": "SAC v1",
+      "color": 0,
+      "carpeta": "versiones/v1/registros/sac_seed2026_evaluacion_C4_20261128_164905",
+      "nota": "300 episodios de 60 s; sin término de acercamiento."
+    },
+    {
+      "nombre": "SAC v2",
+      "color": 1,
+      "carpeta": "versiones/v2/registros/sac_seed2026_evaluacion_C4_20261128_201749",
+      "nota": "300 episodios de 60 s; con acercamiento y tolerancia de carril con el guía cerca."
+    },
+    {
+      "nombre": "SAC v3",
+      "color": 2,
+      "carpeta": "versiones/v3/registros/sac_seed2026_evaluacion_C4_20261129_023450",
+      "nota": "300 episodios de 120 s; margen del guía 15 %; parada por carril a los 2 s."
+    },
+    {
+      "nombre": "SAC v4 (final)",
+      "color": 2,
+      "carpeta": "versiones/v4_final/registros/p3_sac_seed2026_evaluacion_C4_20261203_082300",
+      "nota": "v3 + 69 episodios con parada por carril a los 4 s (369 en total)."
+    }
+  ],
+  "recorrido_ejemplo": {
+    "carpeta": "versiones/v4_final/registros/p3_sac_seed2026_evaluacion_C4_20261203_082300",
+    "episodio": 1,
+    "titulo": "Recorrido de evaluación de 120 s con la política final (SAC v4) · C4"
+  },
+  "metricas": {
+    "banda_m": [0.20, 0.45],
+    "separacion_objetivo_m": 0.32
+  }
+}

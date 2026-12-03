@@ -425,7 +425,9 @@ python3 p3_entrenar.py --evaluar --perfil sim --modelo modelos/p3_sac_seed2026/m
 > `ports: ["6006:6006"]` al servicio en `docker-compose.yml` y lanzad
 > `tensorboard --logdir p3_logs --bind_all`.
 
-### 3.6. Robot real (más adelante, parte 7)
+### 3.6. Robot real (parte 7)
+
+**Guía paso a paso del laboratorio, con el orden ANTES → calibrar → DESPUÉS: `GUIA_LABORATORIO.md`.**
 
 Lo mismo con `--perfil real`. En la **Terminal A** el puente apunta a la IP del móvil del Robobo y
 **sin** el módulo `sim`:

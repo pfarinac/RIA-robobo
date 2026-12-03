@@ -118,20 +118,20 @@
   },
   "politica": {
     "v_min_m_s": 0.0,
-    "v_max_m_s": 0.25,
+    "v_max_m_s": 0.3,
     "w_max_rad_s": 0.6,
     "dw_max_rad_s": 0.25,
-    "escala_v": 1.0,
-    "escala_w": 1.0,
+    "escala_v": 0.5,
+    "escala_w": -0.5,
     "ruta_modelo": "modelos/p3_sac_seed2026.zip",
     "obs_recorte": 1.0,
     "_doc": {
       "v_min_m_s": "m/s: velocidad lineal mínima. 0 para poder detenerse en las paradas del guía (C4)",
-      "v_max_m_s": "m/s: velocidad lineal máxima. En C4 el guía llega a ~0,17 m/s (medido en RoboboSim), hay que poder alcanzarlo",
+      "v_max_m_s": "m/s REALES: igual que en el perfil de simulación (0,30). La política se entrenó con este rango de acción: si cambia, cambia el significado de sus salidas. La diferencia del robot real se corrige con escala_v, no aquí",
       "w_max_rad_s": "rad/s: módulo máximo de la velocidad angular (curvas del anillo a la velocidad del guía)",
       "dw_max_rad_s": "rad/s: cambio máximo de la velocidad angular entre dos pasos",
-      "escala_v": "adimensional: corrección de la consigna lineal enviada (calibración de motores). PENDIENTE: tramos rectos cronometrados",
-      "escala_w": "adimensional: corrección de la consigna angular enviada (calibración de motores). PENDIENTE: giros sobre sí mismo cronometrados",
+      "escala_v": "adimensional: consigna enviada = v·escala_v. Valor de partida = el del simulador (0,5); medida ANTES de reducir el reality gap. Se calibra en el laboratorio con herramientas/calibrar_motores.py --modo recta",
+      "escala_w": "adimensional: consigna angular enviada = w·escala_w (negativa si angular.z > 0 gira a la derecha). Valor de partida = el del simulador (-0,5). Se calibra con herramientas/calibrar_motores.py --modo giro",
       "ruta_modelo": "ruta: modelo SAC que usa --evaluar por defecto, relativa a p3_followcity (lo guarda p3_entrenar.py --entrenar)",
       "obs_recorte": "adimensional: las observaciones normalizadas se recortan a [-obs_recorte, obs_recorte]"
     }

@@ -78,6 +78,10 @@ def main():
     parser.add_argument('--perfil-sim', default='sim')
     parser.add_argument('--perfil-real', default='real')
     parser.add_argument('--figura', default=None, help='ruta PNG de la figura')
+    parser.add_argument('--modelo-sim', type=float, default=None, metavar='A',
+                        help='si el CSV no tiene filas de simulación, usar el modelo medido en '
+                             'simulación: tamaño = A / distancia centro a centro (A = 0.16, '
+                             'válido de 0,35 a 0,60 m)')
     args = parser.parse_args()
 
     perfil_sim = cargar_perfil(args.perfil_sim)
@@ -90,6 +94,12 @@ def main():
     if not filas:
         sys.exit('El CSV no tiene filas de los perfiles {}'.format(list(percepciones)))
     resumen = resumir(filas, percepciones)
+    if args.modelo_sim and not any(p == perfil_sim.nombre for p, _ in resumen):
+        for (p, d) in list(resumen):
+            resumen[(perfil_sim.nombre, d)] = {'n': 0, 'tam_media': args.modelo_sim / d,
+                                               'tam_std': 0.0, 'x_media': 0.0, 'x_std': 0.0,
+                                               'aceptadas_pct': 100.0}
+        print('(simulación: modelo tamaño = {:.3f} / d, no medidas)'.format(args.modelo_sim))
 
     print('{:<6} {:>8} {:>4} {:>10} {:>9} {:>8} {:>8} {:>10}'.format(
         'perfil', 'dist(m)', 'n', 'tam_media', 'tam_std', 'x_media', 'x_std', 'acept(%)'))
