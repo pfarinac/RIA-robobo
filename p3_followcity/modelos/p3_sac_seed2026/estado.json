@@ -1,10 +1,10 @@
 {
   "semilla": 2026,
-  "episodios": 300,
-  "pasos": 69661,
+  "episodios": 369,
+  "pasos": 97190,
   "perfil": "sim",
   "perfil_ruta": "/docker-ros/ws/RIA-robobo/p3_followcity/perfiles/perfil_sim.json",
-  "fecha": "2026-11-29 02:34:50",
+  "fecha": "2026-12-01 17:03:17",
   "hiperparametros": {
     "learning_rate": "0.0003",
     "buffer_size": "100000",
@@ -15,6 +15,6 @@
     "train_freq": "(1, 'episode')",
     "gradient_steps": "-1",
     "ent_coef": "auto",
-    "policy_kwargs": "{'net_arch': [256, 256], 'use_sde': False}"
+    "policy_kwargs": "{'net_arch': [256, 256]}"
   }
 }
