@@ -131,8 +131,8 @@
     "v_max_m_s": 0.3,
     "w_max_rad_s": 0.6,
     "dw_max_rad_s": 0.25,
-    "escala_v": 0.5,
-    "escala_w": -0.5,
+    "escala_v": 0.7002,
+    "escala_w": 0.5209,
     "ruta_modelo": "modelos/p3_sac_seed2026.zip",
     "obs_recorte": 1.0,
     "_doc": {
