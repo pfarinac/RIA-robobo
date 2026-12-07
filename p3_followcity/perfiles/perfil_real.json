@@ -11,6 +11,7 @@
     "topic_imagen": "smartphone/camera/image_raw",
     "topic_objeto": "smartphone/detected_object",
     "srv_iniciar_reconocimiento": "smartphone/start_object_recognition",
+    "srv_iniciar_camara": "smartphone/start_camera",
     "_doc": {
       "ns_robot": "texto: espacio de nombres del robot seguidor en el puente robobo_ros2",
       "topic_cmd_vel": "texto: relativo a ns_robot (geometry_msgs/Twist)",
@@ -19,7 +20,8 @@
       "accion_pan": "texto: relativo a ns_robot (acción MovePan)",
       "topic_imagen": "texto: relativo a ns_robot (sensor_msgs/Image, bgr8)",
       "topic_objeto": "texto: relativo a ns_robot (robobo_ros2_interfaces/DetectedObject)",
-      "srv_iniciar_reconocimiento": "texto: relativo a ns_robot (StartObjectRecognition)"
+      "srv_iniciar_reconocimiento": "texto: relativo a ns_robot (StartObjectRecognition)",
+      "srv_iniciar_camara": "texto: relativo a ns_robot (StartCamera)"
     }
   },
   "camara": {

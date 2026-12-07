@@ -11,6 +11,7 @@
     "topic_imagen": "smartphone/camera/image_raw",
     "topic_objeto": "smartphone/detected_object",
     "srv_iniciar_reconocimiento": "smartphone/start_object_recognition",
+    "srv_iniciar_camara": "smartphone/start_camera",
     "_doc": {
       "ns_robot": "texto: espacio de nombres del robot seguidor en el puente robobo_ros2",
       "topic_cmd_vel": "texto: relativo a ns_robot (geometry_msgs/Twist)",
@@ -19,7 +20,8 @@
       "accion_pan": "texto: relativo a ns_robot (acción MovePan)",
       "topic_imagen": "texto: relativo a ns_robot (sensor_msgs/Image, bgr8)",
       "topic_objeto": "texto: relativo a ns_robot (robobo_ros2_interfaces/DetectedObject)",
-      "srv_iniciar_reconocimiento": "texto: relativo a ns_robot (StartObjectRecognition)"
+      "srv_iniciar_reconocimiento": "texto: relativo a ns_robot (StartObjectRecognition)",
+      "srv_iniciar_camara": "texto: relativo a ns_robot (StartCamera)"
     }
   },
   "camara": {
@@ -123,7 +125,7 @@
     "v_max_m_s": 0.3,
     "w_max_rad_s": 0.6,
     "dw_max_rad_s": 0.25,
-    "escala_v": 0.5,
+    "escala_v": 0.0074,
     "escala_w": -0.5,
     "ruta_modelo": "modelos/p3_sac_seed2026.zip",
     "obs_recorte": 1.0,

@@ -241,6 +241,7 @@ pista mientras se guardan imágenes con la detección dibujada:
 ```bash
 python3 herramientas/inspeccionar_carril.py --perfil real --tilt --salida registros/carril_real_vivo --cada 2
 ```
+Con `--perfil real`, la herramienta llama a `smartphone/start_camera` antes de esperar imágenes.
 Revisad unas cuantas en `registros/carril_real_vivo/`. Si las líneas no salen, o el suelo sale
 como línea por los reflejos, ajustad `carril.hsv_linea_min` / `hsv_linea_max`. Por ejemplo, si
 el suelo brilla, subid el tercer valor de `hsv_linea_min` (brillo mínimo). Si no está claro,

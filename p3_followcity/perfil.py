@@ -30,7 +30,7 @@ PERFIL_POR_DEFECTO = 'sim'
 # Claves mínimas que debe tener cada sección (enunciado, apartado 2.4).
 CLAVES_OBLIGATORIAS = {
     'ros': ['ns_robot', 'topic_cmd_vel', 'topic_ir', 'accion_tilt',
-            'topic_imagen', 'topic_objeto'],
+            'topic_imagen', 'topic_objeto', 'srv_iniciar_camara'],
     'camara': ['tilt_deg', 'resolucion_ancho_px', 'resolucion_alto_px',
                'frecuencia_esperada_hz', 'antiguedad_max_imagen_s'],
     'carril': ['roi_y_inicio_frac', 'roi_y_fin_frac', 'hsv_linea_min',

@@ -4,6 +4,7 @@
 Monitor (por defecto): procesa camera/image_raw, imprime desplazamiento,
 ángulo, orientación y validez, y guarda cada --cada fotogramas la imagen con
 las detecciones dibujadas en --salida (para la memoria y para ajustar umbrales).
+Con el perfil real solicita al puente que encienda la cámara antes de esperar imágenes.
 
     python3 herramientas/inspeccionar_carril.py --perfil sim --salida registros/carril_vivo
 
@@ -52,6 +53,31 @@ def mover_tilt(nodo, perfil):
     rclpy.spin_until_future_complete(nodo, futuro, timeout_sec=perfil.camara.timeout_movimiento_s)
 
 
+def iniciar_camara(nodo, perfil, timeout_s=5.0):
+    try:
+        from robobo_ros2_interfaces.srv import StartCamera
+    except ImportError as error:
+        raise RuntimeError(
+            'No está disponible el servicio StartCamera en robobo_ros2_interfaces.'
+        ) from error
+
+    servicio = perfil.topic('srv_iniciar_camara')
+    cliente = nodo.create_client(StartCamera, servicio)
+    if not cliente.wait_for_service(timeout_sec=timeout_s):
+        raise RuntimeError(
+            'No responde {}. Comprueba que el puente se lanzó con el módulo camera.'
+            .format(servicio))
+
+    futuro = cliente.call_async(StartCamera.Request())
+    rclpy.spin_until_future_complete(nodo, futuro, timeout_sec=timeout_s)
+    respuesta = futuro.result()
+    if respuesta is None:
+        raise RuntimeError('No llegó respuesta de {}.'.format(servicio))
+    if not respuesta.success:
+        raise RuntimeError('El servicio {} no pudo iniciar la cámara.'.format(servicio))
+    print('Cámara iniciada mediante {}.'.format(servicio), flush=True)
+
+
 def main():
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
@@ -68,9 +94,11 @@ def main():
     rclpy.init()
     nodo = Node('p3_inspeccionar_carril')
     sub = SuscriptorCarril(nodo, perfil)
-    if args.tilt:
-        mover_tilt(nodo, perfil)
     try:
+        if not perfil.es_simulacion:
+            iniciar_camara(nodo, perfil)
+        if args.tilt:
+            mover_tilt(nodo, perfil)
         if args.capturar:
             carpeta = Path(args.capturar)
             carpeta.mkdir(parents=True, exist_ok=True)
