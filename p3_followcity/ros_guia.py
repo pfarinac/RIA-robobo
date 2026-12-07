@@ -1,16 +1,28 @@
 """Adaptador ROS 2 de la percepción del guía.
 
-Conecta ``smartphone/detected_object`` con ``PercepcionGuia``. Es el mismo
-código en simulación y en el robot real: los nombres de topics y todos los
-umbrales salen del perfil.
+Alimenta ``PercepcionGuia`` desde una de dos fuentes, según ``guia.fuente``
+del perfil:
+
+- ``detected_object`` (por defecto, y siempre en simulación): el
+  reconocedor de objetos del teléfono, topic ``smartphone/detected_object``.
+- ``cnn`` (robot real): nuestra CNN (detector_guia_cnn.py) sobre
+  ``camera/image_raw``, como mucho una imagen cada ``guia.cnn_periodo_s``.
+  Cada detección se entrega con los mismos campos que DetectedObject y como
+  timestamp el número de imagen procesada, así que el resto del código no
+  cambia.
+
+Los nombres de topics y todos los umbrales salen del perfil.
 """
 
 import time
+from types import SimpleNamespace
 
 import rclpy
 from robobo_ros2_interfaces.msg import DetectedObject
+from sensor_msgs.msg import Image
 
 from percepcion_guia import PercepcionGuia
+from ros_camara import iniciar_camara
 
 try:
     from robobo_ros2_interfaces.srv import StartObjectRecognition
@@ -19,15 +31,19 @@ except ImportError:  # versiones del puente sin el servicio
 
 
 class SuscriptorGuia:
-    """Suscripción a detected_object que alimenta una PercepcionGuia."""
+    """Suscripción (detected_object o image_raw + CNN) que alimenta una PercepcionGuia."""
 
     def __init__(self, nodo, perfil, iniciar_reconocimiento=True, log=None):
         self.nodo = nodo
         self.perfil = perfil
         self.percepcion = PercepcionGuia(perfil.guia)
-        self.n_mensajes = 0
-        self.ultimo_mensaje = None  # último DetectedObject sin filtrar
+        self.n_mensajes = 0          # detecciones recibidas (o producidas por la CNN)
+        self.ultimo_mensaje = None   # última detección sin filtrar (campos de DetectedObject)
         self._log = log or (lambda texto: nodo.get_logger().info(texto))
+        self.fuente = perfil.guia.get('fuente', 'detected_object')
+        if self.fuente == 'cnn':
+            self._iniciar_cnn()
+            return
         topic = perfil.topic('topic_objeto')
         nodo.create_subscription(DetectedObject, topic, self._callback, 10)
         if iniciar_reconocimiento:
@@ -38,12 +54,58 @@ class SuscriptorGuia:
         self.ultimo_mensaje = msg
         self.percepcion.actualizar(msg, t_llegada=time.monotonic())
 
+    # ------------------------------------------------------------------
+    # Fuente CNN
+    # ------------------------------------------------------------------
+    def _iniciar_cnn(self):
+        from detector_guia_cnn import DetectorGuiaCNN
+        from ros_carril import imagen_a_numpy
+        g = self.perfil.guia
+        self._imagen_a_numpy = imagen_a_numpy
+        self._log('Guía: cargando la CNN {} ...'.format(g.cnn_modelo))
+        self.detector = DetectorGuiaCNN(self.perfil.ruta_relativa(g.cnn_modelo),
+                                        imgsz=g.cnn_imgsz, confianza_min=g.confianza_min)
+        self._log('Guía: CNN lista ({:.0f} ms por imagen).'.format(self.detector.ultimo_ms))
+        self.cnn_periodo = float(g.cnn_periodo_s)
+        self.n_imagenes_procesadas = 0
+        self.ms_inferencia = []      # tiempos de inferencia (diagnóstico)
+        self._t_ultima_inferencia = -1e9
+        self.nodo.create_subscription(Image, self.perfil.topic('topic_imagen'),
+                                      self._callback_imagen, 1)
+        iniciar_camara(self.nodo, self.perfil, log=self._log)
+
+    def _callback_imagen(self, msg):
+        t_llegada = time.monotonic()
+        if t_llegada - self._t_ultima_inferencia < self.cnn_periodo:
+            return
+        self._t_ultima_inferencia = t_llegada
+        det = self.detector.detectar(self._imagen_a_numpy(msg))
+        self.n_imagenes_procesadas += 1
+        self.ms_inferencia.append(self.detector.ultimo_ms)
+        del self.ms_inferencia[:-200]
+        if det is None:
+            return   # sin guía en esta imagen: la anterior caduca sola
+        det = SimpleNamespace(
+            x=int(round(det['x'])), y=int(round(det['y'])),
+            width=int(round(det['width'])), height=int(round(det['height'])),
+            confidence=det['confidence'], label=det['label'],
+            timestamp=self.n_imagenes_procesadas)
+        self._callback_deteccion(det, t_llegada)
+
+    def _callback_deteccion(self, det, t_llegada):
+        self.n_mensajes += 1
+        self.ultimo_mensaje = det
+        self.percepcion.actualizar(det, t_llegada=t_llegada)
+
     def iniciar_reconocimiento(self, timeout_s=3.0):
         """Llama a start_object_recognition si existe.
 
         El nodo del puente lo arranca solo al crearse, pero tras un reinicio
-        de la simulación o del teléfono conviene pedirlo de nuevo.
+        de la simulación o del teléfono conviene pedirlo de nuevo. Con la
+        fuente CNN no hace falta.
         """
+        if self.fuente == 'cnn':
+            return True
         if StartObjectRecognition is None or 'srv_iniciar_reconocimiento' not in self.perfil.ros:
             return False
         cliente = self.nodo.create_client(

@@ -32,6 +32,7 @@ from sensor_msgs.msg import Image  # noqa: E402
 
 from perfil import anadir_argumento_perfil, cargar_perfil  # noqa: E402
 from ros_carril import imagen_a_numpy  # noqa: E402
+from ros_camara import iniciar_camara  # noqa: E402
 
 
 def reducida(msg):
@@ -59,6 +60,7 @@ def main():
         estado.update(n=estado['n'] + 1, msg=msg, t=time.monotonic())
 
     nodo.create_subscription(Image, perfil.topic('topic_imagen'), cb, 1)
+    iniciar_camara(nodo, perfil, log=print)  # en real, image_raw no publica sin esto
     pub = nodo.create_publisher(Twist, perfil.topic('topic_cmd_vel'), 10)
     periodo = float(perfil.seguridad.periodo_reenvio_cmd_vel_s)
 

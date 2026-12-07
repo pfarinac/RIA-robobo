@@ -4,6 +4,9 @@ Se suscribe a ``smartphone/camera/image_raw`` (sensor_msgs/Image, bgr8),
 guarda solo el último fotograma con su instante de llegada y lo procesa bajo
 demanda (en cada paso de control), para no gastar CPU en fotogramas que la
 política nunca usará. Mismo código en simulación y en real.
+
+En real, al crearse llama a ``smartphone/start_camera`` (ver ros_camara.py)
+y, si esperando una imagen pasan unos segundos sin ninguna, lo vuelve a pedir.
 """
 
 import time
@@ -13,6 +16,7 @@ import rclpy
 from sensor_msgs.msg import Image
 
 from percepcion_carril import ObservacionCarril, PercepcionCarril
+from ros_camara import iniciar_camara
 
 
 def imagen_a_numpy(msg):
@@ -28,8 +32,9 @@ def imagen_a_numpy(msg):
 class SuscriptorCarril:
     """Suscripción a image_raw que alimenta una PercepcionCarril."""
 
-    def __init__(self, nodo, perfil):
+    def __init__(self, nodo, perfil, log=None):
         self.nodo = nodo
+        self._log = log
         self.perfil = perfil
         self.percepcion = PercepcionCarril(perfil.carril, perfil.seguridad)
         self.antiguedad_max = float(perfil.camara.antiguedad_max_imagen_s)
@@ -38,6 +43,7 @@ class SuscriptorCarril:
         self._t_llegada = None
         self._procesada = None          # n_imagenes del último fotograma procesado
         nodo.create_subscription(Image, perfil.topic('topic_imagen'), self._callback, 1)
+        iniciar_camara(nodo, perfil, log=log)
 
     def _callback(self, msg):
         self._msg = msg
@@ -73,9 +79,14 @@ class SuscriptorCarril:
 
     def esperar_imagen(self, timeout_s, spin=None):
         spin = spin or (lambda: rclpy.spin_once(self.nodo, timeout_sec=0.05))
-        n0, limite = self.n_imagenes, time.monotonic() + timeout_s
+        n0, inicio = self.n_imagenes, time.monotonic()
+        limite = inicio + timeout_s
         while time.monotonic() < limite:
             spin()
             if self.n_imagenes > n0:
                 return True
+            if time.monotonic() - inicio > 3.0:
+                # En real: la cámara no publica; volver a pedir que arranque
+                # (iniciar_camara no repite antes de 4 s).
+                iniciar_camara(self.nodo, self.perfil, log=self._log)
         return False

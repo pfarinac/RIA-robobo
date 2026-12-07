@@ -25,6 +25,7 @@ from sensor_msgs.msg import Image  # noqa: E402
 from robobo_ros2_interfaces.msg import DetectedObject  # noqa: E402
 
 from perfil import anadir_argumento_perfil, cargar_perfil  # noqa: E402
+from ros_camara import iniciar_camara  # noqa: E402
 
 
 class Medidor:
@@ -66,6 +67,9 @@ def main():
     imagen, objeto = Medidor(nodo), Medidor(nodo)
     nodo.create_subscription(Image, perfil.topic('topic_imagen'), imagen, 10)
     nodo.create_subscription(DetectedObject, perfil.topic('topic_objeto'), objeto, 10)
+    # En real la cámara no publica hasta llamar a start_camera (perfil real).
+    if iniciar_camara(nodo, perfil, log=print) is False:
+        print('AVISO: no se pudo llamar a start_camera; image_raw puede quedar vacío.')
 
     print('Perfil {}: escuchando {:.0f} s...'.format(perfil.nombre, args.segundos))
     fin = time.monotonic() + args.segundos
@@ -115,6 +119,8 @@ def main():
     print('\n== Servicios y acciones ==')
     servicios = {n for n, _ in nodo.get_service_names_and_types()}
     esperados = [perfil.topic('srv_iniciar_reconocimiento')]
+    if 'srv_iniciar_camara' in perfil.ros:
+        esperados.append(perfil.topic('srv_iniciar_camara'))
     if perfil.simulacion is not None:
         esperados.append(perfil.simulacion.srv_reset)
     for nombre in esperados:

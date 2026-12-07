@@ -15,6 +15,7 @@ Tiempo total estimado: **2,5–3 horas**.
 | 3 | Guía: control manual del profesorado | 10 min |
 | 4 | Evaluación ANTES de calibrar | 20–25 min |
 | 5 | Calibrar motores | 20 min |
+| 5b | Detector CNN del guía: capturar, etiquetar, entrenar | 60–75 min |
 | 6 | Calibrar la detección del guía | 20 min |
 | 7 | Calibrar el carril | 25 min |
 | 8 | Evaluación DESPUÉS y vídeo | 30 min |
@@ -22,6 +23,11 @@ Tiempo total estimado: **2,5–3 horas**.
 
 Si falta tiempo, lo imprescindible es: **4 (ANTES) → 5 (motores) → 8 (DESPUÉS y vídeo)**.
 Con eso ya hay comparación antes/después y demostración.
+
+**Sesión del 07/12:** la evaluación ANTES ya existe: es la del 03/12, con el detector del móvil
+y sin calibrar (terminó en contacto a los 25 s). Si se repite, tiene que ser con
+`"guia.fuente": "detected_object"` y los valores de motores sin calibrar. Hoy: **2 → 5b (y 5
+mientras entrena) → 6 → 7 → 8**.
 
 ---
 
@@ -103,11 +109,18 @@ cd /docker-ros/ws/RIA-robobo/p3_followcity
 # a) ¿Llegan imagen, IR y detecciones? Apuntad la frecuencia (Hz) y la resolución
 python3 herramientas/comprobar_puente.py --perfil real
 
-# b) ¿Se detecta al guía? Ponedlo delante del seguidor; apuntad la etiqueta y la confianza
+# b) ¿Se detecta al guía? SOLO cuando ya esté entrenada la CNN (paso 5b)
 python3 herramientas/inspeccionar_guia.py --perfil real          # Ctrl+C para salir
 
 # c) ¿Se mueve? 10 cm/s durante 3 s, con espacio delante
 python3 herramientas/avanzar_recto.py --perfil real --velocidad 0.10 --duracion 3
+```
+
+**Cámara:** en el robot real el puente no arranca la cámara: `image_raw` existe pero no
+publica nada. Ahora todos los scripts llaman solos al servicio `smartphone/start_camera` y verás
+`Cámara arrancada (...)`. Si aun así no llega imagen, llamadlo a mano y repetid:
+```bash
+ros2 service call /robobo/robot_0/smartphone/start_camera robobo_ros2_interfaces/srv/StartCamera "{}"
 ```
 
 Ajustes en `perfiles/perfil_real.json` según lo que salga:
@@ -208,6 +221,79 @@ python3 herramientas/calibrar_motores.py --perfil real --modo giro --consigna 0.
 
 ---
 
+## 5b. Detector del guía con CNN
+
+El 03/12 el reconocedor de objetos del móvil daba cajas del 60–90 % del ancho de la imagen, y
+la política creía que llevaba al guía encima. En real el guía se detecta ahora con **una CNN
+nuestra** (YOLOv8n reentrenada con una sola clase, `guia`) sobre la imagen de `image_raw`. El
+carril sigue con OpenCV. En `perfil_real.json` está `"guia.fuente": "cnn"`. Si hiciera falta
+volver al detector del móvil, se cambia a `"detected_object"`.
+
+Mientras se entrena el modelo (paso d) se pueden calibrar los motores (paso 5).
+
+**a) Instalar ultralytics (una vez).** En el contenedor (terminal B):
+```bash
+pip install --break-system-packages ultralytics
+python3 -c "import cv2, ultralytics; print('ok')"
+```
+Si el segundo comando falla con `libGL.so.1`:
+```bash
+pip uninstall -y --break-system-packages opencv-python
+pip install --break-system-packages opencv-python-headless
+```
+En Windows (PowerShell), para etiquetar: `pip install opencv-python numpy`.
+
+**b) Capturar imágenes** (contenedor, puente del seguidor lanzado). Mientras corre, moved al
+guía con el teleop y al seguidor a mano. Objetivo: **~250 imágenes con guía y ~40 sin guía**:
+```bash
+python3 herramientas/capturar_dataset_guia.py --perfil real --prefijo recta --max 120
+python3 herramientas/capturar_dataset_guia.py --perfil real --prefijo curva --max 120
+python3 herramientas/capturar_dataset_guia.py --perfil real --prefijo sin_guia --max 40
+```
+Tienen que salir:
+- distancias de 0,2 a 0,9 m;
+- el guía a la izquierda, centrado y a la derecha de la imagen;
+- en recta y en curva, de frente y algo girado;
+- **el guía cortado por un borde**, que es justo cuando lo perdimos el 03/12;
+- los dos robots de pie, con la luz del laboratorio.
+
+Las imágenes quedan en `p3_followcity/dataset_guia/images/`. Esa carpeta se ve también desde
+Windows.
+
+**c) Etiquetar** (Windows, PowerShell, en `...\ws\RIA-robobo\p3_followcity`):
+```powershell
+python herramientas\etiquetar_guia.py
+```
+- Arrastrad una caja que cubra **el robot guía entero** (base y móvil), justa a lo que se ve.
+  Si sale cortado, la caja llega hasta el borde. Hacedlo igual en todas: el ancho de la caja es
+  lo que la política usa como distancia.
+- **Enter**: guardar y pasar a la siguiente. **n**: sin guía. **a / d**: anterior / siguiente.
+  **q**: salir. Lo guardado se conserva y la próxima vez empieza en la primera sin etiquetar.
+- Dos personas a la vez: una abre el programa y se salta la mitad con **d**, o cada una con
+  la mitad de las imágenes en una copia de la carpeta. Al final se juntan las carpetas `labels/`.
+- Revisar al final: `python herramientas\etiquetar_guia.py --revisar`.
+
+**d) Entrenar** (contenedor; ~10–20 min en CPU; la primera vez descarga `yolov8n.pt`):
+```bash
+python3 herramientas/entrenar_detector_guia.py
+```
+Deja el modelo en `modelos/detector_guia.pt` e imprime la precisión, el recall y el mAP50 de
+validación. Apuntadlos para la memoria. Las curvas y ejemplos quedan en
+`registros/detector_guia/<fecha>/`. Si el mAP50 sale < 0,8, revisad las etiquetas y añadid
+imágenes de lo que falle.
+
+**e) Comprobar en vivo:**
+```bash
+python3 herramientas/inspeccionar_guia.py --perfil real
+```
+Moved al guía por delante. Tiene que salir `vis=1` con `label='guia'`, y `x` tiene que seguir
+al guía: negativa a la izquierda, positiva a la derecha. Sin el guía delante, tiene que salir
+`vis=0`. Al arrancar se imprime cuánto tarda la red por imagen; debería ser < 100 ms.
+
+Con la CNN cambia el tamaño de las cajas: **hay que hacer el paso 6 con la CNN ya entrenada.**
+
+---
+
 ## 6. Calibrar la detección del guía
 
 Con el **guía parado** delante del seguidor, centrado y alineado. Medid entre **el mismo punto
@@ -294,7 +380,11 @@ Todo queda en la carpeta del repositorio; avisadme y lo leo de ahí:
 |---|---|
 | El puente se queda en `wait...` | IP mal puesta (¿es la del seguidor?), el móvil en otra red o la app no conectada a la base |
 | `nc` no conecta a 40404 / 40405 | Portátil y móvil en redes distintas, o la app cerrada o con la pantalla bloqueada |
-| `comprobar_puente` no recibe imágenes | Streaming de vídeo desactivado en la app; activadlo y relanzad el puente |
+| `comprobar_puente` no recibe imágenes | ¿Sale `Cámara arrancada`? Si no, llamad a `start_camera` a mano (paso 2). Si tampoco: streaming de vídeo desactivado en la app; activadlo y relanzad el puente |
+| `No existe el modelo del detector del guía` | Falta el paso 5b, o el modelo no está en `modelos/detector_guia.pt` |
+| `Falta ultralytics` o error de `libGL.so.1` | Paso 5b a) |
+| La CNN ve guías donde no hay | Más imágenes `sin_guia` de esa zona (b), etiquetarlas con **n** y reentrenar; o subir `guia.confianza_min` |
+| La CNN pierde al guía cerca o cortado | Más imágenes de esas situaciones y reentrenar |
 | No llegan detecciones o nunca sale el guía | Reconocimiento de objetos desactivado en la app, o el guía fuera de la imagen (el script pone la cámara a 105°) |
 | Detecta cosas que no son el guía | Poned la etiqueta del guía en `guia.etiquetas_validas` |
 | El seguidor no se mueve pero llegan sensores | Base sin Bluetooth o con poca batería |

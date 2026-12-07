@@ -11,6 +11,7 @@
     "topic_imagen": "smartphone/camera/image_raw",
     "topic_objeto": "smartphone/detected_object",
     "srv_iniciar_reconocimiento": "smartphone/start_object_recognition",
+    "srv_iniciar_camara": "smartphone/start_camera",
     "_doc": {
       "ns_robot": "texto: espacio de nombres del robot seguidor en el puente robobo_ros2",
       "topic_cmd_vel": "texto: relativo a ns_robot (geometry_msgs/Twist)",
@@ -19,7 +20,8 @@
       "accion_pan": "texto: relativo a ns_robot (acción MovePan)",
       "topic_imagen": "texto: relativo a ns_robot (sensor_msgs/Image, bgr8)",
       "topic_objeto": "texto: relativo a ns_robot (robobo_ros2_interfaces/DetectedObject)",
-      "srv_iniciar_reconocimiento": "texto: relativo a ns_robot (StartObjectRecognition)"
+      "srv_iniciar_reconocimiento": "texto: relativo a ns_robot (StartObjectRecognition)",
+      "srv_iniciar_camara": "texto: relativo a ns_robot (StartCamera). En el robot real el puente no arranca la cámara y image_raw no publica hasta llamarlo; ros_camara.py lo llama solo. No existe en el perfil de simulación"
     }
   },
   "camara": {
@@ -90,7 +92,11 @@
   },
   "guia": {
     "etiquetas_validas": [],
-    "confianza_min": 0.6,
+    "fuente": "cnn",
+    "cnn_modelo": "modelos/detector_guia.pt",
+    "cnn_imgsz": 320,
+    "cnn_periodo_s": 0.15,
+    "confianza_min": 0.5,
     "ancho_imagen_px": 480,
     "alto_imagen_px": 640,
     "metrica_tamano": "ancho",
@@ -103,7 +109,7 @@
     "suavizado_alfa": 1.0,
     "_doc": {
       "etiquetas_validas": "lista de texto: etiquetas que cuentan como guía; vacía = cualquiera. VERIFICAR la etiqueta del modelo preentrenado del robot real",
-      "confianza_min": "adimensional [0.5,1]: confianza mínima para aceptar una detección",
+      "confianza_min": "adimensional [0,1]: confianza mínima para aceptar una detección. Con fuente cnn es también el umbral de la CNN; 0,5 (antes 0,6 con el reconocedor del teléfono)",
       "ancho_imagen_px": "píxeles: ancho del sistema de coordenadas de x y width de detected_object (coincide con la imagen: 480). x, y son el CENTRO de la caja",
       "alto_imagen_px": "píxeles: alto del sistema de coordenadas de y y height (640)",
       "metrica_tamano": "texto: 'ancho' (w/W, por defecto), 'altura' (h/H) o 'raiz_area'. Se usa el ANCHO porque, con el tilt de 105°, la parte inferior del guía se sale de la imagen por debajo de ~0,35 m y la altura y el área dejan de crecer; el ancho sigue creciendo hasta ~0,32 m",
@@ -113,7 +119,11 @@
       "usar_timestamp_para_frescura": "booleano: si es true, una detección con el mismo timestamp que la anterior no se considera nueva",
       "antiguedad_max_deteccion_s": "segundos: si la última detección NUEVA (timestamp distinto) es más antigua, el guía se considera no visible. Debe ser >= 1,5 x el periodo entre detecciones nuevas que mide comprobar_puente.py",
       "tiempo_perdido_max_s": "segundos: tiempo sin ver al guía que se normaliza a 1 en la observación",
-      "suavizado_alfa": "adimensional (0,1]: filtro exponencial sobre x y tamaño (1 = sin suavizar)"
+      "suavizado_alfa": "adimensional (0,1]: filtro exponencial sobre x y tamaño (1 = sin suavizar)",
+      "fuente": "texto: 'cnn' = nuestra CNN (detector_guia_cnn.py) sobre image_raw; 'detected_object' = reconocedor del teléfono (el del simulador). El 03/12 el del teléfono daba cajas del 60-90 % del ancho de la imagen, por eso en real se usa la CNN",
+      "cnn_modelo": "ruta: modelo YOLO entrenado con herramientas/entrenar_detector_guia.py, relativa a p3_followcity (solo con fuente cnn)",
+      "cnn_imgsz": "píxeles: lado de la imagen con que entra a la CNN (el mismo del entrenamiento)",
+      "cnn_periodo_s": "segundos: periodo mínimo entre inferencias de la CNN (~6,7 Hz, algo más que los 5 Hz de detected_object). Debe ser < antiguedad_max_deteccion_s / 1,5"
     }
   },
   "politica": {

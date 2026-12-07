@@ -34,10 +34,15 @@ def test_perfiles_validos_y_con_unidades():
     assert not real.es_simulacion and real.simulacion is None
 
 
+# Claves que solo tiene el perfil real: arranque de la cámara (el puente no lo
+# hace en el robot real) y detector CNN del guía (en sim se usa detected_object).
+SOLO_REAL = {'srv_iniciar_camara', 'fuente', 'cnn_modelo', 'cnn_imgsz', 'cnn_periodo_s'}
+
+
 def test_mismas_claves_en_sim_y_real():
     sim, real = cargar_perfil('sim').datos, cargar_perfil('real').datos
     for seccion in ('ros', 'camara', 'carril', 'guia', 'politica', 'seguridad'):
-        assert set(sim[seccion]) == set(real[seccion]), seccion
+        assert set(sim[seccion]) == set(real[seccion]) - SOLO_REAL, seccion
 
 
 def test_perfil_sin_unidad_se_rechaza():

@@ -73,6 +73,9 @@ CLAVES_SIMULACION = ['modo_reinicio', 'srv_reset', 'espera_tras_reset_s', 'punto
                      'v_guia_parado_m_s', 'parada_min_s', 'altura_robot_mm']
 
 METRICAS_TAMANO = ('raiz_area', 'altura', 'ancho')
+FUENTES_GUIA = ('detected_object', 'cnn')
+# Claves de la sección guia necesarias con fuente 'cnn' (robot real).
+CLAVES_CNN = ('cnn_modelo', 'cnn_imgsz', 'cnn_periodo_s')
 
 
 class ErrorPerfil(ValueError):
@@ -223,6 +226,10 @@ def _validar(datos, ruta):
         (g['metrica_tamano'] in METRICAS_TAMANO,
          'guia.metrica_tamano debe ser uno de {}'.format(METRICAS_TAMANO)),
         (0.0 <= g['confianza_min'] <= 1.0, 'guia.confianza_min fuera de [0, 1]'),
+        (g.get('fuente', 'detected_object') in FUENTES_GUIA,
+         'guia.fuente debe ser uno de {}'.format(FUENTES_GUIA)),
+        (g.get('fuente') != 'cnn' or all(c in g for c in CLAVES_CNN),
+         'guia.fuente cnn necesita guia.' + ', guia.'.join(CLAVES_CNN)),
         (g['ancho_imagen_px'] > 0 and g['alto_imagen_px'] > 0,
          'guia: dimensiones de imagen no positivas'),
         (g['escala_tamano'] > 0, 'guia.escala_tamano debe ser positiva'),

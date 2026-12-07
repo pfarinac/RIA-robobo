@@ -429,6 +429,17 @@ python3 p3_entrenar.py --evaluar --perfil sim --modelo modelos/p3_sac_seed2026/m
 
 **Guía paso a paso del laboratorio, con el orden ANTES → calibrar → DESPUÉS: `GUIA_LABORATORIO.md`.**
 
+Cambios para el robot real (07/12):
+- **Cámara:** el puente no arranca la cámara del móvil real; `ros_camara.py` llama a
+  `smartphone/start_camera` (clave `ros.srv_iniciar_camara`, solo en el perfil real) desde el
+  entorno y las herramientas, y lo repite si no llega imagen.
+- **Guía con CNN:** con `guia.fuente = "cnn"` el guía se detecta con una YOLOv8n propia
+  (`detector_guia_cnn.py`) sobre `image_raw`, en lugar del reconocedor del móvil, que el 03/12
+  daba cajas mucho mayores que el guía. La detección se entrega con los campos de
+  DetectedObject, así que la observación de la política no cambia. Dataset y modelo:
+  `herramientas/capturar_dataset_guia.py` → `etiquetar_guia.py` → `entrenar_detector_guia.py`
+  (`modelos/detector_guia.pt`). El simulador sigue usando `detected_object`.
+
 Lo mismo con `--perfil real`. En la **Terminal A** el puente apunta a la IP del móvil del Robobo y
 **sin** el módulo `sim`:
 

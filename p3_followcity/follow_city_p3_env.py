@@ -128,7 +128,7 @@ class FollowCityP3Env(gym.Env):
         self._ir, self._n_ir = None, 0
         self.nodo.create_subscription(Int32MultiArray, perfil.topic('topic_ir'), self._cb_ir, 1)
         self.guia = SuscriptorGuia(self.nodo, perfil, log=self._log)
-        self.carril = SuscriptorCarril(self.nodo, perfil)
+        self.carril = SuscriptorCarril(self.nodo, perfil, log=self._log)
         self.sim = None
         self.gestor = None
         self.relanzamientos_puente = 0
