@@ -116,12 +116,17 @@ python3 herramientas/inspeccionar_guia.py --perfil real          # Ctrl+C para s
 python3 herramientas/avanzar_recto.py --perfil real --velocidad 0.10 --duracion 3
 ```
 
+<<<<<<< HEAD
 **Cámara:** en el robot real el puente no arranca la cámara: `image_raw` existe pero no
 publica nada. Ahora todos los scripts llaman solos al servicio `smartphone/start_camera` y verás
 `Cámara arrancada (...)`. Si aun así no llega imagen, llamadlo a mano y repetid:
 ```bash
 ros2 service call /robobo/robot_0/smartphone/start_camera robobo_ros2_interfaces/srv/StartCamera "{}"
 ```
+=======
+Con `--perfil real`, el script pide confirmación antes de mover el robot y limita
+cada avance a 5 segundos. Dejad espacio libre delante; `Ctrl+C` ordena la parada.
+>>>>>>> d04b381796e88c4150045aca54e082aa2088f294
 
 Ajustes en `perfiles/perfil_real.json` según lo que salga:
 - **Resolución:** si no es 480×640, cambiad `camara.resolucion_ancho_px` / `resolucion_alto_px`
