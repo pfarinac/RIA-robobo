@@ -35,8 +35,8 @@ def test_perfiles_validos_y_con_unidades():
 
 
 # Claves que solo tiene el perfil real: arranque de la cámara (el puente no lo
-# hace en el robot real) y detector CNN del guía (en sim se usa detected_object).
-SOLO_REAL = {'srv_iniciar_camara', 'fuente', 'cnn_modelo', 'cnn_imgsz', 'cnn_periodo_s'}
+# hace en el robot real), imagen en espejo y detector CNN del guía (en sim se usa detected_object).
+SOLO_REAL = {'srv_iniciar_camara', 'espejo', 'fuente', 'cnn_modelo', 'cnn_imgsz', 'cnn_periodo_s'}
 
 
 def test_mismas_claves_en_sim_y_real():

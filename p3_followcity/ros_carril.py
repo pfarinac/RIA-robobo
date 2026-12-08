@@ -19,14 +19,24 @@ from percepcion_carril import ObservacionCarril, PercepcionCarril
 from ros_camara import iniciar_camara
 
 
-def imagen_a_numpy(msg):
-    """sensor_msgs/Image (bgr8 o rgb8) -> array BGR (alto, ancho, 3) sin cv_bridge."""
+def imagen_a_numpy(msg, espejo=False):
+    """sensor_msgs/Image (bgr8 o rgb8) -> array BGR (alto, ancho, 3) sin cv_bridge.
+
+    ``espejo``: voltear en horizontal. La cámara frontal del móvil real envía
+    la imagen en espejo (perfil real, ``camara.espejo``); el simulador no."""
     datos = np.frombuffer(msg.data, np.uint8)
     paso = msg.step if msg.step else msg.width * 3
     img = datos.reshape(msg.height, paso)[:, :msg.width * 3].reshape(msg.height, msg.width, 3)
     if msg.encoding.lower() == 'rgb8':
         img = img[:, :, ::-1]
+    if espejo:
+        img = img[:, ::-1]
     return np.ascontiguousarray(img)
+
+
+def imagen_en_espejo(perfil):
+    """True si el perfil pide voltear la imagen de la cámara (robot real)."""
+    return bool(perfil.camara.get('espejo', False))
 
 
 class SuscriptorCarril:
@@ -38,6 +48,7 @@ class SuscriptorCarril:
         self.perfil = perfil
         self.percepcion = PercepcionCarril(perfil.carril, perfil.seguridad)
         self.antiguedad_max = float(perfil.camara.antiguedad_max_imagen_s)
+        self.espejo = imagen_en_espejo(perfil)
         self.n_imagenes = 0
         self._msg = None
         self._t_llegada = None
@@ -58,7 +69,7 @@ class SuscriptorCarril:
         """(imagen BGR, instante de llegada) o (None, None)."""
         if self._msg is None:
             return None, None
-        return imagen_a_numpy(self._msg), self._t_llegada
+        return imagen_a_numpy(self._msg, self.espejo), self._t_llegada
 
     def observar(self, excluir=None):
         """Procesa el último fotograma si es nuevo y está dentro de la antigüedad máxima.

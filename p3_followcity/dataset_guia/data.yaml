@@ -1,0 +1,5 @@
+path: /docker-ros/ws/RIA-robobo/p3_followcity/dataset_guia
+train: /docker-ros/ws/RIA-robobo/p3_followcity/dataset_guia/train.txt
+val: /docker-ros/ws/RIA-robobo/p3_followcity/dataset_guia/val.txt
+names:
+  0: guia

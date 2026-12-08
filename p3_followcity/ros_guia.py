@@ -59,9 +59,10 @@ class SuscriptorGuia:
     # ------------------------------------------------------------------
     def _iniciar_cnn(self):
         from detector_guia_cnn import DetectorGuiaCNN
-        from ros_carril import imagen_a_numpy
+        from ros_carril import imagen_a_numpy, imagen_en_espejo
         g = self.perfil.guia
         self._imagen_a_numpy = imagen_a_numpy
+        self._espejo = imagen_en_espejo(self.perfil)
         self._log('Guía: cargando la CNN {} ...'.format(g.cnn_modelo))
         self.detector = DetectorGuiaCNN(self.perfil.ruta_relativa(g.cnn_modelo),
                                         imgsz=g.cnn_imgsz, confianza_min=g.confianza_min)
@@ -79,7 +80,7 @@ class SuscriptorGuia:
         if t_llegada - self._t_ultima_inferencia < self.cnn_periodo:
             return
         self._t_ultima_inferencia = t_llegada
-        det = self.detector.detectar(self._imagen_a_numpy(msg))
+        det = self.detector.detectar(self._imagen_a_numpy(msg, self._espejo))
         self.n_imagenes_procesadas += 1
         self.ms_inferencia.append(self.detector.ultimo_ms)
         del self.ms_inferencia[:-200]

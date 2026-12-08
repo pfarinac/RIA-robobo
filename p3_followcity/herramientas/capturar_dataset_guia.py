@@ -36,7 +36,7 @@ from sensor_msgs.msg import Image  # noqa: E402
 
 from perfil import CARPETA_BASE, anadir_argumento_perfil, cargar_perfil  # noqa: E402
 from ros_camara import iniciar_camara  # noqa: E402
-from ros_carril import imagen_a_numpy  # noqa: E402
+from ros_carril import imagen_a_numpy, imagen_en_espejo  # noqa: E402
 
 
 def main():
@@ -86,7 +86,7 @@ def main():
                 continue
             n_usada = estado['n']
             proxima = ahora + args.periodo
-            img = imagen_a_numpy(estado['msg'])
+            img = imagen_a_numpy(estado['msg'], imagen_en_espejo(perfil))
             nombre = '{}_{}_{:04d}.jpg'.format(args.prefijo, sello, guardadas)
             cv2.imwrite(str(carpeta / 'images' / nombre), img, [cv2.IMWRITE_JPEG_QUALITY, 95])
             guardadas += 1
