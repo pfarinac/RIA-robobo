@@ -68,6 +68,7 @@
     "validez_min": 0.4,
     "exclusion_margen_x": 0.15,
     "exclusion_margen_y_px": 40,
+    "ancho_max_linea_frac": 0.0,
     "_doc": {
       "roi_y_inicio_frac": "fracción [0,1] de la altura: inicio de la región de interés (desde arriba). Debe quedar por debajo del horizonte",
       "roi_y_fin_frac": "fracción [0,1] de la altura: fin de la región de interés",
@@ -85,7 +86,8 @@
       "escala_angulo_rad": "radianes: ángulo que se normaliza a 1 (0,524 rad = 30°)",
       "validez_min": "adimensional [0,1]: por debajo, el carril se considera no válido",
       "exclusion_margen_x": "fracción de la anchura de la caja del guía que se añade a cada lado de la zona que el carril ignora (el guía es blanco y su cuerpo sobresale de la caja). Antes 0,35: a la distancia de seguimiento tapaba casi toda la imagen; 0,15 recupera líneas sin confundir el cuerpo del guía (probado con 150 imágenes del 28/11)",
-      "exclusion_margen_y_px": "píxeles que la zona ignorada se extiende por debajo de la caja del guía"
+      "exclusion_margen_y_px": "píxeles que la zona ignorada se extiende por debajo de la caja del guía",
+      "ancho_max_linea_frac": "fracción [0,1]: los tramos blancos más anchos que esta fracción del ancho esperado del carril (en esa fila) no son líneas y se borran de la máscara (baldosas, pared clara, reflejos). 0 = sin filtro. Sim: 0 (así se entrenó v4)"
     }
   },
   "guia": {

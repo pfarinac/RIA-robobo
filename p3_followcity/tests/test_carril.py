@@ -128,6 +128,25 @@ def test_guia_blanco_se_excluye():
     assert con.valido and abs(con.desplazamiento - 0.15) < 0.08, con.desplazamiento
 
 
+def test_filtro_tramos_anchos_baldosas():
+    """Manchas blancas anchas (baldosas, reflejos, pared clara): con
+    ancho_max_linea_frac se borran de la máscara, las líneas se conservan y el
+    desplazamiento sigue siendo correcto."""
+    img = sintetica(0.15, 0.0)
+    img[330:360, :] = (235, 235, 235)            # franja blanca que cruza toda la imagen
+    img[450:520, 160:360] = (235, 235, 235)      # mancha ancha entre las líneas (reflejo)
+    config = PERFIL.carril.como_dict()
+    config['ancho_max_linea_frac'] = 0.4
+    det = PercepcionCarril(config, PERFIL.seguridad)
+    det.reiniciar(0.0)
+    mascara, y0 = det.mascara(img)
+    assert (mascara[330 - y0 + 2:360 - y0 - 2, 100:380] == 0).all()     # franja borrada
+    assert (mascara[450 - y0 + 2:520 - y0 - 2, 170:350] == 0).all()     # mancha borrada
+    assert (mascara > 0).sum() > 500                                     # líneas conservadas
+    o = det.procesar(img, t=0.0)
+    assert o.valido and abs(o.desplazamiento - 0.15) < 0.08, (o.valido, o.desplazamiento)
+
+
 def test_vector_y_registro():
     o = detectar(sintetica(0.1, 5.0))
     assert len(o.vector()) == 4 and all(-1 <= v <= 1 for v in o.vector())

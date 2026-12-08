@@ -158,6 +158,10 @@ class PercepcionCarril:
         self.escala_desp = float(leer('escala_desplazamiento'))
         self.escala_ang = float(leer('escala_angulo_rad'))
         self.validez_min = float(leer('validez_min'))
+        # Tramos blancos más anchos que esta fracción del ancho esperado del carril
+        # (a esa altura de la imagen) no son líneas: baldosas, pared, reflejos.
+        # 0 o ausente = sin filtro (comportamiento anterior).
+        self.ancho_max_linea_frac = float(config_carril.get('ancho_max_linea_frac', 0.0) or 0.0)
         self.tiempo_max_sin = (float(config_seguridad['tiempo_max_sin_carril_s'])
                                if config_seguridad else 2.0)
         self.reiniciar()
@@ -187,7 +191,33 @@ class PercepcionCarril:
             xa, xb = max(0, int(ex0)), min(m.shape[1], int(ex1))
             if ya < yb and xa < xb:
                 m[ya:yb, xa:xb] = 0
-        return cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), y0
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        if self.ancho_max_linea_frac > 0:
+            self._quitar_tramos_anchos(m, y0, alto)
+        return m, y0
+
+    def _quitar_tramos_anchos(self, m, y0, alto):
+        """Borra (en el sitio) los tramos horizontales de la máscara más anchos que
+        ``ancho_max_linea_frac`` · (ancho esperado del carril en esa fila).
+
+        Una línea pintada ocupa una fracción pequeña del ancho del carril; el suelo
+        de baldosas blancas, la pared clara o un reflejo forman tramos mucho más
+        anchos que se confundían con las líneas (laboratorio, 03/12 y 07/12).
+        """
+        filas, ancho = m.shape
+        dy = np.arange(filas, dtype=np.float64) + y0 - self.horizonte_ef * alto
+        limite = np.maximum(3.0 * self.ancho_min_linea,
+                            self.ancho_max_linea_frac * self.k_ef * np.maximum(dy, 1.0))
+        relleno = np.zeros((filas, ancho + 2), np.int8)
+        relleno[:, 1:-1] = m > 0
+        d = np.diff(relleno.ravel())
+        inicios = np.flatnonzero(d == 1) + 1      # índice (plano, con relleno) del primer píxel
+        fines = np.flatnonzero(d == -1) + 1       # primer píxel a 0 tras el tramo
+        largos = fines - inicios
+        fila = inicios // (ancho + 2)
+        anchos = largos > limite[fila]
+        for f, c, n in zip(fila[anchos], inicios[anchos] % (ancho + 2) - 1, largos[anchos]):
+            m[f, c:c + n] = 0
 
     def _seleccionar(self, filas, ancho, alto, modelo):
         """Asigna tramos a las líneas. filas: lista de (y, xs)."""

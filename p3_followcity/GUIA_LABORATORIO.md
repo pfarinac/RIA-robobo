@@ -116,17 +116,15 @@ python3 herramientas/inspeccionar_guia.py --perfil real          # Ctrl+C para s
 python3 herramientas/avanzar_recto.py --perfil real --velocidad 0.10 --duracion 3
 ```
 
-<<<<<<< HEAD
+Con `--perfil real`, el script pide confirmación antes de mover el robot y limita
+cada avance a 5 segundos. Dejad espacio libre delante; `Ctrl+C` ordena la parada.
+
 **Cámara:** en el robot real el puente no arranca la cámara: `image_raw` existe pero no
 publica nada. Ahora todos los scripts llaman solos al servicio `smartphone/start_camera` y verás
 `Cámara arrancada (...)`. Si aun así no llega imagen, llamadlo a mano y repetid:
 ```bash
 ros2 service call /robobo/robot_0/smartphone/start_camera robobo_ros2_interfaces/srv/StartCamera "{}"
 ```
-=======
-Con `--perfil real`, el script pide confirmación antes de mover el robot y limita
-cada avance a 5 segundos. Dejad espacio libre delante; `Ctrl+C` ordena la parada.
->>>>>>> d04b381796e88c4150045aca54e082aa2088f294
 
 Ajustes en `perfiles/perfil_real.json` según lo que salga:
 - **Resolución:** si no es 480×640, cambiad `camara.resolucion_ancho_px` / `resolucion_alto_px`
@@ -358,6 +356,14 @@ python3 p3_entrenar.py --evaluar --perfil real --episodios 3 --imagenes 2
 
 **Grabad en vídeo el mejor recorrido entero**: es el vídeo de la demostración que va en el
 `.zip`. Mejor en horizontal, que se vean los dos robots y el carril, y sin cortes.
+
+**Antes de cada recorrido** el script no arranca hasta ver a la vez guía y carril, e imprime
+cada 2 s lo que ve, por ejemplo `guía: sí (x=-0.05, tamaño=0.40) | carril: NO (sin_lineas)`.
+Colocad el robot hasta que salgan los dos en `sí` y, cuando salga `empieza el recorrido`,
+**arrancad el guía**. Comprobad que nada tapa la cámara (el 07/12 una mano o un objeto delante
+de la cámara hizo que el robot empezara sin ver nada y girara a la izquierda buscando al guía).
+El guía tiene que moverse: si se queda quieto o se sujeta con la mano, el seguidor se le acerca
+hasta chocar.
 
 ---
 

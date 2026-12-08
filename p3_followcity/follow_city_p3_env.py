@@ -148,6 +148,7 @@ class FollowCityP3Env(gym.Env):
         self.pasos = 0
         self.v_ant, self.w_ant = 0.0, 0.0
         self.factor_v = self.factor_w = 1.0
+        self._sin_sesgos()
         self._t_ep = time.monotonic()
         self._fin_registrado = True
         self.guardar_imagenes_cada = 0      # >0: guarda 1 imagen de diagnóstico cada N pasos
@@ -298,6 +299,19 @@ class FollowCityP3Env(gym.Env):
             oc.desplazamiento if oc.valido else 0.0,
             oc.angulo if oc.valido else 0.0,
             oc.tiempo_sin, ir, v_n, self.w_ant / self.w_max], np.float32)
+        if self.aleatorizar:
+            al = self.perfil.aleatorizacion
+            if obs[0] > 0:                       # guía visible: sesgo de x y escala de tamaño
+                obs[1] += self.sesgo_guia_x
+                obs[2] *= self.escala_guia_tamano
+            if obs[3] != 0.0:
+                obs[3] += self.sesgo_guia_x
+            if obs[5] > 0:                       # carril válido
+                if self.rng.random() < float(al.get('prob_perder_carril', 0.0)):
+                    obs[5] = obs[6] = obs[7] = 0.0   # pérdida de carril simulada
+                else:
+                    obs[6] += self.sesgo_carril_desp
+                    obs[7] += self.sesgo_carril_ang
         if self.aleatorizar and self.perfil.aleatorizacion.ruido_obs_std > 0:
             ruido = self.np_rng.normal(0.0, self.perfil.aleatorizacion.ruido_obs_std, obs.shape)
             ruido[[0, 9, 10, 11]] = 0.0          # indicadores y acciones sin ruido
@@ -366,19 +380,31 @@ class FollowCityP3Env(gym.Env):
             m = self.sim.medir()
             info['separacion_inicial_m'] = m.distancia_m
         else:
-            print('Coloca el seguidor detrás del guía, en su carril...', flush=True)
-            if not self._esperar_percepcion(ep.espera_real_s):
-                print('Aviso: se empieza sin confirmar guía y carril.', flush=True)
-                # Los temporizadores de pérdida empiezan ahora, no al empezar la espera.
-                self.guia.reiniciar()
-                self.carril.reiniciar()
+            # En real no se empieza sin ver guía y carril: sin ellos la política hace
+            # su búsqueda del guía (girar a la izquierda), como pasó el 07/12 con la
+            # cámara tapada. Se informa de qué falta cada 2 s; Ctrl+C para salir.
+            print('Coloca el seguidor detrás del guía, en su carril (Ctrl+C para salir)...',
+                  flush=True)
+            while not self._esperar_percepcion(ep.espera_real_s, informar=True):
+                print('Sigo esperando a ver guía y carril a la vez...', flush=True)
+            print('Guía y carril confirmados: empieza el recorrido. ¡Arrancad el guía!', flush=True)
 
         if self.aleatorizar:
             al = self.perfil.aleatorizacion
             self.factor_v = self.rng.uniform(*al.escala_v_rango)
             self.factor_w = self.rng.uniform(*al.escala_w_rango)
+            # Sesgos de percepción por episodio (reality gap visto en el robot real:
+            # guía descentrado, tamaño aparente distinto, carril desplazado).
+            sx = float(al.get('guia_x_sesgo_max', 0.0))
+            sd = float(al.get('carril_desp_sesgo_max', 0.0))
+            sa = float(al.get('carril_ang_sesgo_max', 0.0))
+            self.sesgo_guia_x = self.rng.uniform(-sx, sx)
+            self.escala_guia_tamano = self.rng.uniform(*al.get('guia_tamano_escala_rango', [1.0, 1.0]))
+            self.sesgo_carril_desp = self.rng.uniform(-sd, sd)
+            self.sesgo_carril_ang = self.rng.uniform(-sa, sa)
         else:
             self.factor_v = self.factor_w = 1.0
+            self._sin_sesgos()
 
         # Las percepciones se reiniciaron al empezar la espera: se conserva lo
         # visto desde entonces (guía y carril ya válidos al empezar).
@@ -393,14 +419,20 @@ class FollowCityP3Env(gym.Env):
         info.update({'episodio': self.episodio, 'factor_v': self.factor_v, 'factor_w': self.factor_w})
         return obs, info
 
-    def _esperar_percepcion(self, timeout_s):
+    def _sin_sesgos(self):
+        self.sesgo_guia_x = self.sesgo_carril_desp = self.sesgo_carril_ang = 0.0
+        self.escala_guia_tamano = 1.0
+
+    def _esperar_percepcion(self, timeout_s, informar=False):
         """Espera a que guía y carril sean válidos en ``observaciones_validas_reinicio``
         imágenes nuevas seguidas. Así el episodio empieza con imágenes tomadas
-        en la posición nueva, sea cual sea la latencia de la cámara (sim o real)."""
+        en la posición nueva, sea cual sea la latencia de la cámara (sim o real).
+        ``informar``: imprime cada 2 s qué se ve (para colocar el robot en real)."""
         ep = self.perfil.episodio
         self.guia.reiniciar()
         self.carril.reiniciar()
         limite, seguidas = time.monotonic() + timeout_s, 0
+        proximo_aviso = time.monotonic() + 2.0
         while time.monotonic() < limite:
             if not self.carril.esperar_imagen(min(ep.timeout_imagen_s, max(0.1, limite - time.monotonic())),
                                               lambda: self._spin(0.02)):
@@ -410,8 +442,16 @@ class FollowCityP3Env(gym.Env):
                     'No llegan imágenes de {} en {} s. ¿Puente lanzado con el módulo camera? '
                     '(revisad registros/.../puente.log)'.format(
                         self.perfil.topic('topic_imagen'), ep.timeout_imagen_s))
-            ok = self.guia.observar().visible and self.carril.observar().valido
+            og, oc = self.guia.observar(), self.carril.observar()
+            ok = og.visible and oc.valido
             seguidas = seguidas + 1 if ok else 0
+            if informar and time.monotonic() >= proximo_aviso:
+                proximo_aviso = time.monotonic() + 2.0
+                guia = ('sí (x={:+.2f}, tamaño={:.2f})'.format(og.x, og.tamano) if og.visible
+                        else 'NO ({})'.format(og.motivo_invalida or 'sin detección'))
+                carril = ('sí (validez={:.2f}, {})'.format(oc.validez, oc.lados) if oc.valido
+                          else 'NO ({})'.format(oc.motivo_invalida or 'sin líneas'))
+                print('  guía: {}  |  carril: {}'.format(guia, carril), flush=True)
             if seguidas >= ep.observaciones_validas_reinicio:
                 return True
         return False
