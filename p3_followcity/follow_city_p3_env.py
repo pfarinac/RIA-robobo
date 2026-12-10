@@ -280,6 +280,26 @@ class FollowCityP3Env(gym.Env):
         vals = [self._ir[i] for i in s.ir_indices_frontales if i < len(self._ir)]
         return min(1.0, max([max(int(v), 0) for v in vals] or [0]) / s.ir_saturacion)
 
+    def _ir_observado(self, ir_real, og):
+        """IR frontal que ve la política.
+
+        En el robot real el IR casi no detecta al guía hasta tocarlo (0,015 con el
+        guía a 4 cm, 10/12), mientras que en RoboboSim sube desde ~0,30 m y la
+        política aprendió a frenar con él. Con ``seguridad.ir_virtual_activo`` se le
+        da el valor que daría el IR del simulador a la distancia que estima la
+        cámara (tamaño del guía calibrado), sin bajar nunca del real ni de la base del
+        simulador. El IR real se sigue usando para detectar contactos."""
+        s = self.perfil.seguridad
+        if not s.get('ir_virtual_activo', False):
+            return ir_real
+        ir = max(ir_real, float(s.get('ir_virtual_base', 0.0)))
+        if og.visible and og.tamano > 0 and abs(og.x) <= float(s.get('ir_virtual_x_max', 0.5)):
+            distancia = float(s.ir_virtual_tamano_por_m) / og.tamano
+            ir = max(ir, float(np.interp(distancia, s.ir_virtual_dist_m, s.ir_virtual_valor)))
+        # Tope: con IR ≥ ~0,45 la política aprendió a girar para esquivar; con 0,2-0,3
+        # ya frena a fondo sin girar (probado offline, 10/12).
+        return min(float(s.get('ir_obs_max', 1.0)), ir)
+
     # ------------------------------------------------------------------
     # Observación
     # ------------------------------------------------------------------
@@ -292,13 +312,14 @@ class FollowCityP3Env(gym.Env):
         if self.aleatorizar and og.visible and self.rng.random() < self.perfil.aleatorizacion.prob_perder_guia:
             og.visible, og.x, og.tamano = 0.0, 0.0, 0.0      # detección perdida simulada
         ir = self._ir_frontal()
+        ir_obs = self._ir_observado(ir, og)
         v_n = 0.0 if self.v_max <= self.v_min else (self.v_ant - self.v_min) / (self.v_max - self.v_min)
         obs = np.array([
             og.visible, og.x, og.tamano, og.x_ultima, og.tiempo_perdido,
             oc.validez if oc.valido else 0.0,
             oc.desplazamiento if oc.valido else 0.0,
             oc.angulo if oc.valido else 0.0,
-            oc.tiempo_sin, ir, v_n, self.w_ant / self.w_max], np.float32)
+            oc.tiempo_sin, ir_obs, v_n, self.w_ant / self.w_max], np.float32)
         if self.aleatorizar:
             al = self.perfil.aleatorizacion
             if obs[0] > 0:                       # guía visible: sesgo de x y escala de tamaño
