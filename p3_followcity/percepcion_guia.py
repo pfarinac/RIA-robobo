@@ -129,6 +129,10 @@ class PercepcionGuia:
         self.antiguedad_max = float(leer('antiguedad_max_deteccion_s'))
         self.tiempo_perdido_max = float(leer('tiempo_perdido_max_s'))
         self.alfa = float(leer('suavizado_alfa'))
+        # Borde inferior mínimo de la caja (fracción de la altura de la imagen). El
+        # guía va por el suelo; lo que se detecta por encima de la pared (personas,
+        # sillas) es un falso positivo (laboratorio 09/12). 0 o ausente = sin filtro.
+        self.fondo_min_frac = float(config_guia.get('fondo_min_frac', 0.0) or 0.0)
         self.reiniciar()
 
     # ------------------------------------------------------------------
@@ -151,7 +155,7 @@ class PercepcionGuia:
         self._ultimo_motivo = 'sin_detecciones'
         self.contadores = {'mensajes': 0, 'aceptadas': 0, 'repetidas': 0,
                            'baja_confianza': 0, 'etiqueta': 0,
-                           'fuera_de_imagen': 0}
+                           'fuera_de_imagen': 0, 'por_encima': 0}
 
     # ------------------------------------------------------------------
     # Normalización
@@ -216,7 +220,13 @@ class PercepcionGuia:
             self._ultimo_motivo = 'fuera_de_imagen'
             return False
 
-        # 4) Aceptada: normalizar y suavizar.
+        # 4) Posición vertical: el guía está en el suelo, no por encima de la pared.
+        if self.fondo_min_frac > 0 and (det.y + det.height / 2.0) < self.fondo_min_frac * self.alto:
+            self.contadores['por_encima'] += 1
+            self._ultimo_motivo = 'por_encima'
+            return False
+
+        # 5) Aceptada: normalizar y suavizar.
         x = self.normalizar_x(det.x)
         tamano = self.tamano_aparente(det.width, det.height)
         if self._x_filtrada is None or self.alfa >= 1.0:

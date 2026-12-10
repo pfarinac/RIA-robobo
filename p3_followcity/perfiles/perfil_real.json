@@ -111,6 +111,7 @@
     "antiguedad_max_deteccion_s": 0.8,
     "tiempo_perdido_max_s": 3.0,
     "suavizado_alfa": 1.0,
+    "fondo_min_frac": 0.3,
     "_doc": {
       "etiquetas_validas": "lista de texto: etiquetas que cuentan como guía; vacía = cualquiera. VERIFICAR la etiqueta del modelo preentrenado del robot real",
       "confianza_min": "adimensional [0,1]: confianza mínima para aceptar una detección. Con fuente cnn es también el umbral de la CNN; 0,5 (antes 0,6 con el reconocedor del teléfono)",
@@ -127,7 +128,8 @@
       "fuente": "texto: 'cnn' = nuestra CNN (detector_guia_cnn.py) sobre image_raw; 'detected_object' = reconocedor del teléfono (el del simulador). El 03/12 el del teléfono daba cajas del 60-90 % del ancho de la imagen, por eso en real se usa la CNN",
       "cnn_modelo": "ruta: modelo YOLO entrenado con herramientas/entrenar_detector_guia.py, relativa a p3_followcity (solo con fuente cnn)",
       "cnn_imgsz": "píxeles: lado de la imagen con que entra a la CNN (el mismo del entrenamiento)",
-      "cnn_periodo_s": "segundos: periodo mínimo entre inferencias de la CNN (~6,7 Hz, algo más que los 5 Hz de detected_object). Debe ser < antiguedad_max_deteccion_s / 1,5"
+      "cnn_periodo_s": "segundos: periodo mínimo entre inferencias de la CNN (~6,7 Hz, algo más que los 5 Hz de detected_object). Debe ser < antiguedad_max_deteccion_s / 1,5",
+      "fondo_min_frac": "fracción [0,1] de la altura de la imagen: se descartan las detecciones cuyo borde inferior queda por encima. El guía real nunca baja del 0,32 (349 imágenes etiquetadas); los falsos positivos del 09/12 (personas y sillas tras la pared) estaban entre 0,18 y 0,28. 0 = sin filtro"
     }
   },
   "politica": {
