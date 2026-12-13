@@ -27,10 +27,12 @@ MODOS = {'C1': 1, 'C2': 2, 'C3': 3, 'C4': 3}
 
 
 def configuracion(modo, bola=False, v_min='', v_max='', t_min='', t_max='', prob=''):
+    """Bloque de configuración de la escena Follow City para el modo C1-C4 indicado."""
     grupo = {'type': 'ToggleGroup', 'selected': 'Mode%d' % modo,
              'selectedIndex': modo - 1, 'boolValue': False, 'fields': {}, 'rawFields': {}}
 
     def campos(**valores):
+        """Campo personalizado de la escena con los valores dados."""
         return {'type': 'Custom', 'fields': {},
                 'rawFields': {k: str(v) for k, v in valores.items()}}
 
@@ -48,6 +50,7 @@ def configuracion(modo, bola=False, v_min='', v_max='', t_min='', t_max='', prob
 
 
 def main():
+    """Imprime el JSON de la escena Follow City para la configuración pedida (C1-C4)."""
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--config', choices=sorted(MODOS), default='C4')

@@ -104,6 +104,7 @@ class ObservacionGuia:
 
 
 def _recortar(valor, minimo, maximo):
+    """Limita valor al intervalo [minimo, maximo]."""
     return max(minimo, min(maximo, valor))
 
 
@@ -166,6 +167,7 @@ class PercepcionGuia:
         return _recortar((x_px - mitad) / mitad, -1.0, 1.0)
 
     def normalizar_y(self, y_px):
+        """Posición vertical en píxeles normalizada a [-1, 1] (0 = centro de la imagen)."""
         mitad = self.alto / 2.0
         return _recortar((y_px - mitad) / mitad, -1.0, 1.0)
 

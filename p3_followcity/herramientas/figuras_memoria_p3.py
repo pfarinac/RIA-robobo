@@ -44,11 +44,13 @@ FASES = OrderedDict([
 
 
 def leer(f):
+    """Lee un CSV como lista de diccionarios."""
     with open(f, newline='', encoding='utf-8') as fh:
         return list(csv.DictReader(fh))
 
 
 def num(x, d=0.0):
+    """Convierte a float, o devuelve d si no es un número."""
     try:
         return float(x)
     except (TypeError, ValueError):
@@ -56,12 +58,14 @@ def num(x, d=0.0):
 
 
 def media_movil(x, n=20):
+    """Media móvil de los últimos n valores."""
     x = np.asarray(x, float)
     return np.array([x[max(0, i - n + 1):i + 1].mean() for i in range(len(x))])
 
 
 # ----------------------------------------------------------------------------------
 def fig_entrenamiento(base, salida):
+    """Figura 1: duración y episodios completados de cada versión de entrenamiento."""
     series = []
     for nombre, patron in [('v1', 'v1'), ('v2', 'v2'), ('v3', 'v3'), ('v4 (ajuste de v3)', 'v4_final')]:
         fs = glob.glob(os.path.join(base, 'versiones', patron, 'registros', '*entrenamiento*', 'episodios.csv'))
@@ -135,6 +139,7 @@ def metricas_real(d):
 
 
 def fase_de(carpeta):
+    """Fase de ajuste (A-E) a la que pertenece una evaluación según su fecha y hora."""
     t = carpeta[-15:]
     for nombre, (a, b) in FASES.items():
         if a <= t < b:
@@ -143,14 +148,15 @@ def fase_de(carpeta):
 
 
 def recorridos_reales(base):
+    """Lista de recorridos reales válidos, con su fase y sus métricas."""
     filas = []
     for d in sorted(glob.glob(os.path.join(base, 'registros', 'evaluacion', 'p3_sac_*_evaluacion_C4_*'))):
         for o in metricas_real(d):
             # Recorrido = episodio que empieza con el seguidor colocado por nosotros. Tras un
             # fallo el programa espera a ver guía y carril; si los ve enseguida (< 3 s) el
             # episodio siguiente arranca sin recolocar y no se cuenta. También se descartan
-            # los de < 10 pasos (abortados al arrancar) y la evaluación con el IR averiado (172909, IR = 1,0 fijo).
-            if o['hueco_s'] < 3.0 or o['pasos'] < 10 or o['carpeta'].endswith('172909'):
+            # los de < 10 pasos (abortados al arrancar).
+            if o['hueco_s'] < 3.0 or o['pasos'] < 10:
                 continue
             o['fase'] = fase_de(o['carpeta'])
             if o['fase']:
@@ -159,6 +165,7 @@ def recorridos_reales(base):
 
 
 def fig_transferencia(filas, salida):
+    """Figura 3: duración, contactos y salidas de carril por fase de ajuste."""
     fases = list(FASES)
     fig, ax = plt.subplots(1, 3, figsize=(7.4, 2.8))
     rng = np.random.default_rng(0)
@@ -196,6 +203,7 @@ def fig_transferencia(filas, salida):
 
 # ----------------------------------------------------------------------------------
 def fig_recorrido(base, carpeta, salida, numero=2):
+    """Figura 2: tamaño del guía, IR y velocidad a lo largo de un recorrido real."""
     r = [x for x in leer(os.path.join(base, 'registros', 'evaluacion', carpeta, 'pasos.csv')) if x['episodio'] == '1']
     t = np.array([num(x['t_s']) for x in r]); t = t - t[0]
     tam = np.array([num(x['obs_guia_tamano']) for x in r])
@@ -207,6 +215,7 @@ def fig_recorrido(base, carpeta, salida, numero=2):
     mem = np.array([num(x.get('guia_memoria_cerca', 0)) for x in r])
     fig, ax = plt.subplots(3, 1, figsize=(7.0, 4.6), sharex=True)
     def sombrear(a):
+        """Sombrea los tramos en que el seguidor está detenido tras el guía."""
         lento = (v < 0.02) & (ir_o >= 0.2)
         i = 0
         while i < len(t):
@@ -242,6 +251,7 @@ def fig_recorrido(base, carpeta, salida, numero=2):
 
 
 def main():
+    """Genera las figuras de la memoria y el CSV de recorridos reales."""
     ap = argparse.ArgumentParser()
     ap.add_argument('--base', default='.')
     ap.add_argument('--salida', default='figuras/memoria')

@@ -43,6 +43,7 @@ class SuscriptorCarril:
     """Suscripción a image_raw que alimenta una PercepcionCarril."""
 
     def __init__(self, nodo, perfil, log=None):
+        """Se suscribe a camera/image_raw y pide al puente que arranque la cámara (real)."""
         self.nodo = nodo
         self._log = log
         self.perfil = perfil
@@ -57,11 +58,13 @@ class SuscriptorCarril:
         iniciar_camara(nodo, perfil, log=log)
 
     def _callback(self, msg):
+        """Guarda la última imagen y su instante de llegada (se procesa al observar)."""
         self._msg = msg
         self._t_llegada = time.monotonic()
         self.n_imagenes += 1
 
     def reiniciar(self):
+        """Reinicia la percepción del carril al empezar un episodio."""
         self.percepcion.reiniciar(time.monotonic())
         self._procesada = None
 
@@ -89,6 +92,9 @@ class SuscriptorCarril:
         return self.percepcion.procesar(img, t_imagen=t_img, t=ahora, excluir=excluir)
 
     def esperar_imagen(self, timeout_s, spin=None):
+        """Espera a que llegue una imagen nueva (True) o se agote el tiempo (False); en el
+        real vuelve a pedir que arranque la cámara si no publica.
+        """
         spin = spin or (lambda: rclpy.spin_once(self.nodo, timeout_sec=0.05))
         n0, inicio = self.n_imagenes, time.monotonic()
         limite = inicio + timeout_s

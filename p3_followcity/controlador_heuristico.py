@@ -32,8 +32,15 @@ I_VALIDEZ, I_DESP, I_ANG, I_SIN_CARRIL, I_IR = 5, 6, 7, 8, 9
 
 
 class ControladorHeuristico:
+    """Controlador programado a mano (línea base sin aprendizaje) con la misma observación
+    y acción que la política: gira hacia el guía y el centro del carril y regula la
+    velocidad con el tamaño aparente del guía.
+    """
     def __init__(self, perfil, ganancia_carril=1.2, ganancia_guia=1.0,
                  ganancia_tamano=1.0, v_crucero_m_s=0.15, v_buscar_m_s=0.06):
+        """Lee del perfil los límites de velocidad, el tamaño objetivo del guía y el umbral
+        de IR, y guarda las ganancias del controlador.
+        """
         p = perfil.politica
         self.v_min, self.v_max = p.v_min_m_s, p.v_max_m_s
         self.tam_obj = perfil.guia.tamano_objetivo_norm
@@ -43,10 +50,12 @@ class ControladorHeuristico:
         self.v_crucero, self.v_buscar = v_crucero_m_s, v_buscar_m_s
 
     def _v_a_accion(self, v):
+        """Convierte una velocidad lineal en m/s a la acción normalizada a0 en [-1, 1]."""
         v = float(np.clip(v, self.v_min, self.v_max))
         return 2.0 * (v - self.v_min) / max(self.v_max - self.v_min, 1e-9) - 1.0
 
     def __call__(self, obs):
+        """Devuelve la acción [a0, a1] para una observación normalizada de 12 componentes."""
         obs = np.asarray(obs, np.float64)
         visible = obs[I_VISIBLE] > 0.5
         carril = obs[I_VALIDEZ] > 0.0

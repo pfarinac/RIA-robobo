@@ -85,9 +85,11 @@ class ObservacionCarril:
     depuracion: dict = field(default_factory=dict, repr=False)
 
     def vector(self):
+        """Componentes del carril que recibe la política, en el orden de COMPONENTES_OBS_CARRIL."""
         return [self.valido, self.desplazamiento, self.angulo, self.tiempo_sin]
 
     def registro(self):
+        """Diccionario plano para los CSV de registro."""
         return {
             'carril_valido': self.valido, 'carril_validez': round(self.validez, 4),
             'carril_desplazamiento': round(self.desplazamiento, 4),
@@ -101,6 +103,7 @@ class ObservacionCarril:
 
 
 def _recortar(v, a, b):
+    """Limita v al intervalo [a, b]."""
     return max(a, min(b, v))
 
 
@@ -142,6 +145,9 @@ class PercepcionCarril:
     """Detector del carril y estado temporal (tiempo sin carril válido)."""
 
     def __init__(self, config_carril, config_seguridad=None):
+        """Lee del perfil la región de interés, los umbrales HSV, la geometría calibrada
+        (horizonte, ancho por píxel, centro óptico, focal) y las escalas de salida.
+        """
         leer = config_carril.__getitem__
         self.roi_y0 = float(leer('roi_y_inicio_frac'))
         self.roi_y1 = float(leer('roi_y_fin_frac'))
@@ -168,6 +174,7 @@ class PercepcionCarril:
 
     # ------------------------------------------------------------------
     def reiniciar(self, t=None):
+        """Olvida el modelo del fotograma anterior y reinicia los contadores de tiempo."""
         self._t_inicio = time.monotonic() if t is None else t
         self._t_ultimo_valido = None
         self._modelo_previo = None       # (A, B) del último fotograma válido
@@ -409,6 +416,7 @@ class PercepcionCarril:
         return (float(A), float(B)) + tuple(ajuste[2:])
 
     def segundos_sin_carril(self, t=None):
+        """Segundos desde el último carril válido (o desde el reinicio)."""
         ahora = time.monotonic() if t is None else t
         ref = self._t_ultimo_valido if self._t_ultimo_valido is not None else self._t_inicio
         return max(0.0, ahora - ref)

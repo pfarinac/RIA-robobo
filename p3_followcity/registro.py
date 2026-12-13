@@ -19,6 +19,7 @@ class RegistroCSV:
     con un aviso (las columnas deben ser estables dentro de un fichero)."""
 
     def __init__(self, ruta):
+        """ruta: archivo CSV que se creará al escribir la primera fila."""
         self.ruta = Path(ruta)
         self.ruta.parent.mkdir(parents=True, exist_ok=True)
         self._f = None
@@ -26,6 +27,9 @@ class RegistroCSV:
         self._avisadas = set()
 
     def escribir(self, fila):
+        """Añade una fila; la cabecera se fija con las claves de la primera fila y se avisa
+        una vez de las columnas nuevas que no caben.
+        """
         if self._w is None:
             self._f = open(self.ruta, 'w', newline='', encoding='utf-8')
             self._w = csv.DictWriter(self._f, fieldnames=list(fila), extrasaction='ignore')
@@ -38,12 +42,14 @@ class RegistroCSV:
         self._f.flush()
 
     def cerrar(self):
+        """Cierra el archivo."""
         if self._f:
             self._f.close()
             self._f = self._w = None
 
 
 def _formato(v):
+    """Redondea los float a 5 decimales para que los CSV sean legibles."""
     if isinstance(v, float):
         return round(v, 5)
     return v
@@ -53,6 +59,7 @@ class Registros:
     """Pareja de registros (pasos y episodios) en una carpeta con marca de tiempo."""
 
     def __init__(self, carpeta, etiqueta):
+        """Crea la carpeta <carpeta>/<etiqueta>_<fecha_hora> con pasos.csv y episodios.csv."""
         sello = datetime.now().strftime('%Y%m%d_%H%M%S')
         base = Path(carpeta) / '{}_{}'.format(etiqueta, sello)
         self.carpeta = base
@@ -61,5 +68,6 @@ class Registros:
         self.t0 = time.monotonic()
 
     def cerrar(self):
+        """Cierra los dos CSV."""
         self.pasos.cerrar()
         self.episodios.cerrar()

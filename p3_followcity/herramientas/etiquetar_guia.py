@@ -58,6 +58,9 @@ def leer_etiqueta(ruta_txt, ancho, alto):
 
 
 def escribir_etiqueta(ruta_txt, caja, ancho, alto):
+    """Escribe la caja del guía en formato YOLO (clase 0, centro y tamaño normalizados);
+    archivo vacío si la imagen no tiene guía.
+    """
     if caja is None:
         ruta_txt.write_text('')
         return
@@ -72,6 +75,7 @@ class Lienzo:
     """Ventana con la imagen escalada y la caja que se está dibujando."""
 
     def __init__(self, nombre_ventana, alto_ventana):
+        """Crea la ventana de OpenCV y registra el ratón para dibujar la caja."""
         self.ventana = nombre_ventana
         self.alto_ventana = alto_ventana
         self.caja = None          # (x0, y0, x1, y1) en píxeles de la imagen original
@@ -80,6 +84,7 @@ class Lienzo:
         cv2.setMouseCallback(self.ventana, self._raton)
 
     def cargar(self, img, caja):
+        """Muestra una imagen (reducida si no cabe) con su caja previa, si la tiene."""
         self.img = img
         self.escala = min(1.0, self.alto_ventana / img.shape[0]) if self.alto_ventana else 1.0
         if self.escala != 1.0:
@@ -90,6 +95,7 @@ class Lienzo:
         self.caja = caja
 
     def _raton(self, evento, x, y, flags, _):
+        """Dibuja la caja arrastrando con el botón izquierdo."""
         xo, yo = x / self.escala, y / self.escala
         if evento == cv2.EVENT_LBUTTONDOWN:
             self._arrastrando = True
@@ -105,6 +111,7 @@ class Lienzo:
             self.caja = None
 
     def dibujar(self, texto, estado):
+        """Pinta la imagen con la caja y el estado de la etiqueta."""
         vista = self.vista.copy()
         if self.caja is not None:
             x0, y0, x1, y1 = (int(round(v * self.escala)) for v in self.caja)
@@ -118,6 +125,7 @@ class Lienzo:
 
 
 def main():
+    """Recorre el dataset y permite etiquetar cada imagen con el ratón y el teclado."""
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--dataset', default=str(CARPETA_BASE / 'dataset_guia'))
@@ -136,6 +144,7 @@ def main():
     (carpeta / 'classes.txt').write_text('guia\n')
 
     def ruta_txt(img):
+        """Archivo de etiqueta YOLO de una imagen."""
         return carpeta / 'labels' / (img.stem + '.txt')
 
     i = 0

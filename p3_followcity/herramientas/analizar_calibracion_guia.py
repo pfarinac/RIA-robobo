@@ -45,6 +45,7 @@ def medida_bruta(percepcion, fila):
 
 
 def resumir(filas, percepciones):
+    """Agrupa las muestras por perfil y distancia y calcula el tamaño medio medido."""
     grupos = defaultdict(list)
     for fila in filas:
         grupos[(fila['perfil'], float(fila['distancia_m']))].append(fila)
@@ -72,6 +73,7 @@ def ajuste_inverso(puntos):
 
 
 def main():
+    """Lee el CSV de calibración, compara simulación y real y propone escala_tamano."""
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('csv')
@@ -132,6 +134,7 @@ def main():
 
 
 def dibujar(resumen, ns, nr, k, escala_sim, ruta):
+    """Dibuja el tamaño aparente frente a la distancia en los dos mundos."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

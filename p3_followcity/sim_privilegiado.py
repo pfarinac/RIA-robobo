@@ -32,7 +32,13 @@ from recompensa_metricas import Privilegiada
 
 
 class SimPrivilegiado:
+    """Información privilegiada del simulador (poses del guía y del seguidor), usada solo
+    para la recompensa, las métricas y la colocación en simulación; la política no la ve.
+    """
     def __init__(self, nodo, perfil):
+        """Se suscribe a las poses de los objetos y del seguidor y crea el cliente para
+        colocar al seguidor.
+        """
         self.nodo = nodo
         cfg = perfil.simulacion
         self.cfg = cfg
@@ -73,6 +79,9 @@ class SimPrivilegiado:
 
     # ------------------------------------------------------------------
     def _cb_objetos(self, msg):
+        """Callback de los objetos del simulador: actualiza la pose del guía, su historial
+        (para la velocidad) y el rastro de su recorrido (para el desplazamiento lateral).
+        """
         for o in msg.objects:
             if str(o.object_id) == self.id_guia:
                 p = (float(o.position.x), float(o.position.z))
@@ -87,15 +96,18 @@ class SimPrivilegiado:
                 return
 
     def _cb_seguidor(self, msg):
+        """Callback de la pose del seguidor."""
         self.seg = (float(msg.position.x), float(msg.position.z))
         self.seg_rumbo = float(msg.rotation.y)
         self.y_seguidor = float(msg.position.y)
         self.n_poses += 1
 
     def listo(self):
+        """True cuando ya se conocen las poses del guía y del seguidor."""
         return self.guia is not None and self.seg is not None
 
     def esperar(self, timeout_s, spin):
+        """Espera hasta timeout_s a que lleguen las dos poses."""
         limite = time.monotonic() + timeout_s
         while not self.listo() and time.monotonic() < limite:
             spin()
@@ -170,6 +182,9 @@ class SimPrivilegiado:
         return self.guia[0] - d * math.sin(th), self.guia[1] - d * math.cos(th)
 
     def medir(self):
+        """Medidas privilegiadas del paso: distancia y desviación al punto de referencia
+        detrás del guía, desplazamiento lateral y si el guía está parado.
+        """
         if not self.listo():
             return Privilegiada()
         parado, vel = self.guia_parado()

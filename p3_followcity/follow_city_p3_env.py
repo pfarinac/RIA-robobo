@@ -89,6 +89,7 @@ OBS_ALTO = np.ones(len(NOMBRES_OBS), np.float32)
 
 
 class FollowCityP3Env(gym.Env):
+    """Entorno Gymnasium común a simulación y robot real (ver la docstring del módulo)."""
     metadata = {'render_modes': []}
 
     def __init__(self, perfil, modo='entrenamiento', configuracion='C4',
@@ -180,26 +181,33 @@ class FollowCityP3Env(gym.Env):
     # ROS
     # ------------------------------------------------------------------
     def _log(self, texto):
+        """Imprime un mensaje de diagnóstico si el entorno se creó con verbose=True."""
         if self.verbose:
             print('[p3_env]', texto, flush=True)
 
     def _cb_ir(self, msg):
+        """Callback de base/ir: guarda la última lectura de los 8 sensores IR."""
         self._ir = list(msg.data)
         self._n_ir += 1
 
     def _spin(self, segundos=0.0):
+        """Procesa callbacks de ROS 2 durante los segundos indicados (al menos una vez)."""
         fin = time.monotonic() + segundos
         rclpy.spin_once(self.nodo, timeout_sec=0.0)
         while time.monotonic() < fin:
             rclpy.spin_once(self.nodo, timeout_sec=min(0.02, max(0.0, fin - time.monotonic())))
 
     def _publicar(self, v, w):
+        """Envía (v, w) por cmd_vel aplicando las escalas del perfil y, en entrenamiento,
+        los factores aleatorios de los motores.
+        """
         t = Twist()
         t.linear.x = float(v * self.perfil.politica.escala_v * self.factor_v)
         t.angular.z = float(w * self.perfil.politica.escala_w * self.factor_w)
         self.pub_vel.publish(t)
 
     def _detener(self):
+        """Detiene el robot (envía v = w = 0 dos veces por si se pierde un mensaje)."""
         for _ in range(2):
             self._publicar(0.0, 0.0)
             self._spin(0.05)
@@ -227,6 +235,9 @@ class FollowCityP3Env(gym.Env):
     # Puente (solo simulación)
     # ------------------------------------------------------------------
     def _arrancar_puente(self, ip, carpeta_registros):
+        """Lanza el puente robobo_ros2 desde el propio entorno (solo simulación) y comprueba
+        que no haya otro puente en marcha.
+        """
         from puente import GestorPuente
         from robobo_ros2_interfaces.srv import ResetSimulation
         cfg = self.perfil.simulacion
@@ -259,6 +270,7 @@ class FollowCityP3Env(gym.Env):
         return True, ''
 
     def _relanzar_puente(self, primera_vez=False):
+        """Relanza el puente (hasta 3 intentos) hasta que el robot vuelva a responder."""
         cfg = self.perfil.simulacion
         for intento in range(3):
             self.gestor.lanzar()
@@ -276,6 +288,9 @@ class FollowCityP3Env(gym.Env):
                                self.gestor.ruta_log or 'el registro del puente'))
 
     def _ir_frontal(self):
+        """IR frontal normalizado en [0, 1]: máximo de los sensores frontales del perfil
+        dividido por la lectura de saturación.
+        """
         s = self.perfil.seguridad
         if not self._ir:
             return 0.0
@@ -351,6 +366,11 @@ class FollowCityP3Env(gym.Env):
     # Observación
     # ------------------------------------------------------------------
     def _observar(self):
+        """Construye la observación normalizada de 12 componentes (guía, carril, IR y
+        acción anterior) y aplica, en entrenamiento, la aleatorización de dominio.
+
+        Devuelve (obs, observación del guía, observación del carril, IR real).
+        """
         og = self._memoria_guia_cerca(self.guia.observar())
         c = self.perfil.carril
         zona = self.guia.percepcion.zona_exclusion(margen_x=c.exclusion_margen_x,
@@ -389,6 +409,7 @@ class FollowCityP3Env(gym.Env):
         return obs, og, oc, ir
 
     def _paso_metricas(self, og, oc, ir, v, w, dw, priv):
+        """Agrupa lo necesario de este paso para la recompensa y las métricas (Paso)."""
         return Paso(
             t=time.monotonic() - self._t_ep, guia_visible=og.visible, guia_tamano=og.tamano,
             guia_tiempo_perdido_s=self.guia.percepcion.segundos_sin_guia(),
@@ -401,6 +422,10 @@ class FollowCityP3Env(gym.Env):
     # Gym
     # ------------------------------------------------------------------
     def reset(self, seed=None, options=None):
+        """Reinicia el episodio: en simulación, reset_simulation y espera a guía y carril;
+        en el real, detiene el robot y espera a que el operador lo coloque detrás del
+        guía. Devuelve (observación, info).
+        """
         super().reset(seed=seed)
         if seed is not None:
             self.rng.seed(seed)
@@ -489,6 +514,7 @@ class FollowCityP3Env(gym.Env):
         return obs, info
 
     def _sin_sesgos(self):
+        """Pone a cero los sesgos de percepción de la aleatorización de dominio."""
         self.sesgo_guia_x = self.sesgo_carril_desp = self.sesgo_carril_ang = 0.0
         self.escala_guia_tamano = 1.0
 
@@ -526,6 +552,9 @@ class FollowCityP3Env(gym.Env):
         return False
 
     def _accion_a_velocidades(self, accion):
+        """Convierte la acción [-1, 1]^2 en (v en m/s, w en rad/s), limitando el cambio de w
+        por paso a dw_max.
+        """
         a = np.clip(np.asarray(accion, np.float64), -1.0, 1.0)
         v = self.v_min + (a[0] + 1.0) / 2.0 * (self.v_max - self.v_min)
         w_obj = a[1] * self.w_max
@@ -533,6 +562,9 @@ class FollowCityP3Env(gym.Env):
         return float(v), float(np.clip(w, -self.w_max, self.w_max))
 
     def step(self, accion):
+        """Aplica la acción durante un periodo de control, observa, calcula recompensa y
+        fin de episodio y registra el paso. Devuelve la tupla estándar de Gymnasium.
+        """
         v, w = self._accion_a_velocidades(accion)
         dw = w - self.w_ant
         # Mantener la orden durante el periodo de control, reenviándola para
@@ -572,6 +604,9 @@ class FollowCityP3Env(gym.Env):
     # Registros
     # ------------------------------------------------------------------
     def _registrar_paso(self, obs, og, oc, ir, accion, v, w, r, desglose, priv, paso, motivo):
+        """Escribe una fila en pasos.csv con marcas de tiempo, observación, acción,
+        detecciones brutas, métricas y desglose de la recompensa.
+        """
         if self.registros is None:
             return
         verdad, estimada = self.evaluador.fuera_de_carril(paso)
@@ -640,6 +675,9 @@ class FollowCityP3Env(gym.Env):
         cv2.imwrite(str(carpeta / (nombre + '.jpg')), img)
 
     def _cerrar_episodio(self, completado, motivo):
+        """Cierra el episodio en curso: calcula sus métricas y las escribe en episodios.csv.
+        Devuelve la fila escrita, o None si no había episodio abierto.
+        """
         if self._fin_registrado:
             return None
         self._fin_registrado = True
@@ -659,6 +697,7 @@ class FollowCityP3Env(gym.Env):
         return fila
 
     def close(self):
+        """Detiene el robot, cierra el episodio y los registros y para el puente."""
         try:
             self._detener()
         except Exception:

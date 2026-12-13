@@ -49,6 +49,9 @@ def repartir(etiquetadas, frac_val, bloque, semilla):
 
 
 def main():
+    """Separa la validación por bloques de imágenes consecutivas, entrena la YOLOv8 y
+    copia el mejor modelo a modelos/detector_guia.pt con un resumen de sus métricas.
+    """
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--dataset', default=str(CARPETA_BASE / 'dataset_guia'))

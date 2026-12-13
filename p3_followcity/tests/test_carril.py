@@ -49,18 +49,21 @@ def sintetica(desplazamiento, orientacion_deg, discontinua=True, solo=None, ruid
 
 
 def detectar(img):
+    """Procesa una imagen con una percepción del carril recién creada."""
     det = PercepcionCarril(PERFIL.carril, PERFIL.seguridad)
     det.reiniciar(0.0)
     return det.procesar(img, t=0.0)
 
 
 def test_centrado():
+    """Robot centrado en una recta: desplazamiento y orientación ≈ 0 con las dos líneas."""
     o = detectar(sintetica(0.0, 0.0))
     assert o.valido and o.lados == 'ambos'
     assert abs(o.desplazamiento) < 0.05 and abs(math.degrees(o.orientacion_rad)) < 2
 
 
 def test_desplazamientos():
+    """El desplazamiento medido coincide con el de la imagen sintética."""
     for d in (-0.3, -0.15, 0.15, 0.3):
         o = detectar(sintetica(d, 0.0))
         assert o.valido, d
@@ -68,6 +71,7 @@ def test_desplazamientos():
 
 
 def test_orientaciones_desacopladas():
+    """La orientación medida coincide con la girada, sin afectar al desplazamiento."""
     for th in (-12, -6, 6, 12):
         o = detectar(sintetica(0.0, th))
         assert o.valido, th
@@ -76,6 +80,7 @@ def test_orientaciones_desacopladas():
 
 
 def test_una_sola_linea():
+    """Con una sola línea visible el carril sigue siendo válido."""
     for solo in (-1, 1):
         o = detectar(sintetica(0.1, 0.0, solo=solo))
         assert o.valido and o.lados in ('izquierda', 'derecha'), solo
@@ -84,6 +89,7 @@ def test_una_sola_linea():
 
 
 def test_sin_lineas_e_imagen_negra():
+    """Sin líneas el carril no es válido y se indica el motivo."""
     det = PercepcionCarril(PERFIL.carril, PERFIL.seguridad)
     det.reiniciar(0.0)
     o = det.procesar(np.zeros((ALTO, ANCHO, 3), np.uint8), t=1.0)
@@ -99,6 +105,7 @@ def test_angulo_pure_pursuit():
 
 
 def test_seguimiento_entre_fotogramas_y_ruido():
+    """El modelo del fotograma anterior permite seguir el carril con ruido."""
     det = PercepcionCarril(PERFIL.carril, PERFIL.seguridad)
     det.reiniciar(0.0)
     for i, d in enumerate(np.linspace(-0.3, 0.3, 13)):
@@ -148,6 +155,7 @@ def test_filtro_tramos_anchos_baldosas():
 
 
 def test_vector_y_registro():
+    """El vector para la política está en rango y el registro tiene sus columnas."""
     o = detectar(sintetica(0.1, 5.0))
     assert len(o.vector()) == 4 and all(-1 <= v <= 1 for v in o.vector())
     r = o.registro()

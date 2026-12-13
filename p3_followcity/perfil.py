@@ -91,11 +91,13 @@ class Seccion:
     """
 
     def __init__(self, nombre, datos):
+        """nombre: nombre de la sección; datos: diccionario del JSON (sin el bloque _doc)."""
         self._nombre = nombre
         self._datos = {k: v for k, v in datos.items() if k != '_doc'}
         self._doc = dict(datos.get('_doc', {}))
 
     def __getattr__(self, clave):
+        """Acceso como atributo: perfil.camara.tilt_deg."""
         if clave.startswith('_'):
             raise AttributeError(clave)
         try:
@@ -106,21 +108,27 @@ class Seccion:
                     self._nombre, clave)) from None
 
     def __getitem__(self, clave):
+        """Acceso como diccionario: perfil.camara["tilt_deg"]."""
         return self._datos[clave]
 
     def __contains__(self, clave):
+        """Permite "clave in seccion"."""
         return clave in self._datos
 
     def get(self, clave, defecto=None):
+        """Como dict.get: valor de la clave o el valor por defecto."""
         return self._datos.get(clave, defecto)
 
     def unidad(self, clave):
+        """Unidad y significado de una clave, tomados del bloque _doc."""
         return self._doc.get(clave, '')
 
     def como_dict(self):
+        """Copia de los parámetros de la sección como diccionario."""
         return dict(self._datos)
 
     def items(self):
+        """Pares (clave, valor) de la sección."""
         return self._datos.items()
 
 
@@ -128,6 +136,7 @@ class Perfil:
     """Perfil cargado: secciones accesibles como atributos."""
 
     def __init__(self, datos, ruta):
+        """datos: JSON del perfil ya validado; ruta: archivo del que se cargó."""
         self.ruta = Path(ruta)
         self.datos = datos
         self.nombre = datos['nombre']
@@ -138,6 +147,9 @@ class Perfil:
                 self._secciones[nombre] = Seccion(nombre, contenido)
 
     def __getattr__(self, nombre):
+        """Devuelve la sección pedida (perfil.carril, perfil.guia...); simulacion vale None
+        en el perfil real.
+        """
         if nombre.startswith('_'):
             raise AttributeError(nombre)
         secciones = self.__dict__.get('_secciones', {})
@@ -194,6 +206,9 @@ def resolver_ruta(perfil=None):
 
 
 def _validar(datos, ruta):
+    """Comprueba que el perfil tiene las claves obligatorias y que todo parámetro tiene
+    su unidad en el bloque _doc de su sección; lanza ErrorPerfil si no.
+    """
     errores = []
     for clave in ('nombre', 'es_simulacion'):
         if clave not in datos:

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 
 
 def _recortar(v, a, b):
+    """Limita v al intervalo [a, b]."""
     return max(a, min(b, v))
 
 
@@ -59,6 +60,7 @@ class Evaluador:
     """Calcula recompensa y fin de episodio, y acumula las métricas del recorrido."""
 
     def __init__(self, perfil):
+        """Guarda las secciones del perfil que usan la recompensa y las métricas."""
         self.r = perfil.recompensa
         self.m = perfil.metricas
         self.s = perfil.seguridad
@@ -67,6 +69,7 @@ class Evaluador:
         self.reiniciar()
 
     def reiniciar(self):
+        """Pone a cero los contadores de métricas al empezar un episodio."""
         self.pasos = 0
         self.salidas_pasos = 0              # pasos fuera del carril (verdad si existe)
         self.salidas_pasos_estimadas = 0    # pasos fuera del carril según percepción
@@ -98,6 +101,9 @@ class Evaluador:
         return verdad, estimada
 
     def contacto(self, paso):
+        """True si hay contacto: IR frontal por encima del umbral o, en simulación,
+        distancia real al guía menor que distancia_contacto_m.
+        """
         if paso.ir_frontal >= self.s.ir_umbral_contacto:
             return True
         d = paso.priv.distancia_m
@@ -132,6 +138,10 @@ class Evaluador:
     # Recompensa
     # ------------------------------------------------------------------
     def recompensa(self, paso, motivo_fin):
+        """Recompensa del paso y su desglose por términos (ver Tabla de la memoria):
+        separación, acercamiento, guía no visible, carril, fuera de carril, suavidad,
+        parar con el guía parado y penalización de fin.
+        """
         r, R = 0.0, self.r
         priv = paso.priv if R.usar_privilegiada else Privilegiada()
         desglose = {}
@@ -186,6 +196,9 @@ class Evaluador:
     # Métricas
     # ------------------------------------------------------------------
     def actualizar_metricas(self, paso):
+        """Acumula las métricas del anexo B con un paso: salidas de carril, contactos,
+        separación, desviación y paradas (verdad y estimadas).
+        """
         self.pasos += 1
         verdad, estimada = self.fuera_de_carril(paso)
         fuera = verdad if verdad is not None else estimada

@@ -27,6 +27,7 @@ from pathlib import Path
 
 
 class GestorPuente:
+    """Lanza, vigila y para el puente robobo_ros2 (robobo_container) como subproceso."""
     def __init__(self, cfg, ip=None, ruta_log=None, log=print):
         """cfg: sección ``simulacion`` del perfil (puente_ip, puente_modulos,
         puente_timeout_s). ip: sustituye a puente_ip (p. ej. 127.0.0.1)."""
@@ -39,14 +40,17 @@ class GestorPuente:
         self.lanzamientos = 0
 
     def comando(self):
+        """Línea de comandos de ros2 run para el puente con la IP y los módulos del perfil."""
         modulos = '[' + ','.join("'{}'".format(m) for m in self.modulos) + ']'
         return ['ros2', 'run', 'robobo_ros2', 'robobo_container', '--ros-args',
                 '-p', 'ip:={}'.format(self.ip), '-p', 'modules:={}'.format(modulos)]
 
     def vivo(self):
+        """True si el proceso del puente sigue en marcha."""
         return self.proc is not None and self.proc.poll() is None
 
     def lanzar(self):
+        """Para el puente anterior (si lo hay) y lanza uno nuevo, guardando su salida en el log."""
         self.parar()
         if self.ruta_log:
             self.ruta_log.parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +68,7 @@ class GestorPuente:
             self.proc.pid, self.lanzamientos, ' '.join(self.comando())))
 
     def parar(self, timeout_s=8.0):
+        """Para el puente y todo su grupo de procesos (SIGINT, luego SIGTERM y SIGKILL)."""
         if not self.vivo():
             self.proc = None
             return

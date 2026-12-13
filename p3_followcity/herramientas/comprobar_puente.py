@@ -29,7 +29,9 @@ from ros_camara import iniciar_camara  # noqa: E402
 
 
 class Medidor:
+    """Mide frecuencia, retardo y mensajes nuevos de un topic."""
     def __init__(self, nodo):
+        """Inicializa los contadores de llegadas y retardos."""
         self.nodo = nodo
         self.llegadas = []
         self.retardos = []
@@ -38,6 +40,7 @@ class Medidor:
         self.llegadas_nuevas = []
 
     def __call__(self, msg):
+        """Callback del topic: anota la llegada, si el mensaje es nuevo y su retardo."""
         self.llegadas.append(time.monotonic())
         self.ultimo = msg
         if hasattr(msg, 'timestamp') and msg.timestamp not in self.timestamps:
@@ -50,12 +53,14 @@ class Medidor:
             self.retardos.append(ahora - sello)
 
     def frecuencia(self):
+        """Mensajes por segundo recibidos."""
         if len(self.llegadas) < 2:
             return 0.0
         return (len(self.llegadas) - 1) / (self.llegadas[-1] - self.llegadas[0])
 
 
 def main():
+    """Comprueba que el puente publica imagen, detecciones e IR y mide sus frecuencias."""
     parser = anadir_argumento_perfil(argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--segundos', type=float, default=10.0)

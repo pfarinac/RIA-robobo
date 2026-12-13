@@ -25,6 +25,7 @@ from sim_privilegiado import SimPrivilegiado  # noqa: E402
 
 
 class Cfg:
+    """Configuración mínima de la sección simulacion para las pruebas."""
     distancia_max_rastro_mm = 400.0
     ventana_velocidad_s = 2.0
     v_guia_parado_m_s = 0.005
@@ -33,6 +34,7 @@ class Cfg:
 
 
 def sim_con_rastro(puntos):
+    """SimPrivilegiado con un rastro del guía dado, sin ROS."""
     s = SimPrivilegiado.__new__(SimPrivilegiado)
     s.cfg = Cfg()
     s.rastro = deque(puntos)
@@ -47,6 +49,7 @@ RASTRO = [(0, z) for z in range(0, 1000, 20)] + [(-x, 980 + x) for x in range(20
 
 
 def test_lateral_en_recta_con_signo():
+    """El desplazamiento lateral en recta tiene el signo correcto."""
     s = sim_con_rastro(RASTRO)
     s.seg = (50, 500)          # +x = izquierda -> lateral negativo
     assert abs(s.lateral_m() + 0.05) < 1e-9
@@ -55,12 +58,14 @@ def test_lateral_en_recta_con_signo():
 
 
 def test_lateral_en_curva():
+    """El desplazamiento lateral se mide bien en curva."""
     s = sim_con_rastro(RASTRO)
     s.seg = (30, 1010)
     assert abs(s.lateral_m() + 0.0424) < 1e-3
 
 
 def test_lateral_desconocido_fuera_del_rastro():
+    """Lejos del rastro del guía el lateral es desconocido (None)."""
     s = sim_con_rastro(RASTRO)
     s.seg = (0, -300)          # detrás del inicio del rastro
     assert s.lateral_m() is None
@@ -71,6 +76,7 @@ def test_lateral_desconocido_fuera_del_rastro():
 
 
 def test_parada_con_histeresis(monkeypatch=None):
+    """La parada del guía se detecta con histéresis temporal."""
     s = sim_con_rastro(RASTRO)
     reloj = {'t': 0.0}
     sim_privilegiado.time.monotonic = lambda: reloj['t']
@@ -98,6 +104,7 @@ def test_parada_con_histeresis(monkeypatch=None):
 
 
 def test_espera_inicial_no_es_parada():
+    """El guía quieto antes de arrancar no cuenta como parada."""
     s = sim_con_rastro([])
     s.guia_arrancado = False
     s._hist_guia = deque([(0.0, 0.0, 0.0), (2.0, 0.0, 0.0)])       # quieto al empezar

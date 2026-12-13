@@ -77,6 +77,9 @@ def ajuste_horizonte(muestras, alto):
 
 
 def main():
+    """Calibra la geometría del carril (horizonte, ancho por píxel, centro óptico y focal)
+    con capturas en posiciones conocidas y, con --escribir, la guarda en el perfil.
+    """
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--carpeta', required=True)

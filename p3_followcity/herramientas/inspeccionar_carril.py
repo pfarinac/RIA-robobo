@@ -37,6 +37,7 @@ from ros_carril import SuscriptorCarril  # noqa: E402
 
 
 def mover_tilt(nodo, perfil):
+    """Fija el tilt al valor del perfil (si el servicio está disponible)."""
     try:
         from robobo_ros2_interfaces.srv import MoveTilt
     except ImportError:
@@ -53,6 +54,9 @@ def mover_tilt(nodo, perfil):
 
 
 def main():
+    """Muestra y guarda la detección del carril en vivo, o captura imágenes en una
+    posición conocida para calibrar.
+    """
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--salida', default='registros/carril_vivo')

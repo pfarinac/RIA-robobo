@@ -40,6 +40,7 @@ from ros_carril import imagen_a_numpy, imagen_en_espejo  # noqa: E402
 
 
 def main():
+    """Guarda imágenes de la cámara cada --periodo segundos para el dataset del detector."""
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--periodo', type=float, default=0.5, help='s entre imágenes guardadas')
@@ -63,6 +64,7 @@ def main():
     estado = {'msg': None, 'n': 0}
 
     def callback(msg):
+        """Guarda la última imagen recibida."""
         estado['msg'] = msg
         estado['n'] += 1
 

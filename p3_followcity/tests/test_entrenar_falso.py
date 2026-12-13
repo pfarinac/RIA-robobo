@@ -35,6 +35,7 @@ class EntornoFalso(gym.Env):
     acercar guia_x a 0 con el giro. Episodios de 12 pasos."""
 
     def __init__(self, perfil, modo, configuracion, *a, **k):
+        """Entorno de juguete con la misma observación y acción que el real, sin ROS."""
         super().__init__()
         from follow_city_p3_env import OBS_ALTO, OBS_BAJO
         self.perfil, self.modo, self.configuracion = perfil, modo, configuracion
@@ -44,19 +45,23 @@ class EntornoFalso(gym.Env):
         self.reseteos = 0
 
     def configurar(self, modo=None, carpeta_registros=None, etiqueta='', configuracion=None):
+        """Cambia el modo como el entorno real."""
         self.modo = modo or self.modo
 
     def _obs(self):
+        """Observación con el guía visible en la posición actual."""
         o = np.zeros(12, np.float32)
         o[0], o[1], o[2], o[5] = 1.0, self.gx, 0.2, 0.9
         return o
 
     def reset(self, seed=None, options=None):
+        """Empieza un episodio con el guía en una posición aleatoria."""
         self.k, self.gx = 0, float(self.rng.uniform(-0.8, 0.8))
         self.reseteos += 1
         return self._obs(), {}
 
     def step(self, a):
+        """Mueve el guía según el giro; recompensa por centrarlo."""
         self.k += 1
         self.gx = float(np.clip(self.gx + 0.3 * a[1], -1, 1))
         r = 1.0 - abs(self.gx)
@@ -70,10 +75,12 @@ class EntornoFalso(gym.Env):
         return self._obs(), r, False, trunc, info
 
     def close(self):
+        """Nada que cerrar."""
         pass
 
 
 def args_base(**cambios):
+    """Argumentos de p3_entrenar para la prueba, con los cambios indicados."""
     a = dict(perfil='sim', seed=7, configuracion='C4', episodios_entrenamiento=3,
              episodios_evaluacion=1, episodios=1, modelo=None, politica='sac',
              pasos_demostracion=40, ruido_demostracion=0.2, guardar_cada=2, sobrescribir=False)
@@ -82,6 +89,7 @@ def args_base(**cambios):
 
 
 def test_ciclo_completo():
+    """Entrenar, guardar, reanudar y evaluar funcionan de principio a fin."""
     tmp = Path(tempfile.mkdtemp())
     originales = (p3_entrenar.RUTA_MODELOS, p3_entrenar.RUTA_LOGS, p3_entrenar.RUTA_REGISTROS,
                   p3_entrenar.crear_entorno, p3_entrenar.CARPETA, dict(p3_entrenar.HIPER_SAC))
@@ -129,6 +137,7 @@ def test_ciclo_completo():
 
 
 def test_controlador_heuristico():
+    """El controlador heurístico da acciones válidas."""
     from controlador_heuristico import ControladorHeuristico
     perfil = cargar_perfil('sim')
     c = ControladorHeuristico(perfil)

@@ -34,6 +34,9 @@ class SuscriptorGuia:
     """Suscripción (detected_object o image_raw + CNN) que alimenta una PercepcionGuia."""
 
     def __init__(self, nodo, perfil, iniciar_reconocimiento=True, log=None):
+        """Elige la fuente de detecciones del perfil: detected_object (simulación) o la CNN
+        propia sobre la imagen de la cámara (real).
+        """
         self.nodo = nodo
         self.perfil = perfil
         self.percepcion = PercepcionGuia(perfil.guia)
@@ -50,6 +53,7 @@ class SuscriptorGuia:
             self.iniciar_reconocimiento()
 
     def _callback(self, msg):
+        """Callback de detected_object: pasa la detección a la percepción del guía."""
         self.n_mensajes += 1
         self.ultimo_mensaje = msg
         self.percepcion.actualizar(msg, t_llegada=time.monotonic())
@@ -58,6 +62,7 @@ class SuscriptorGuia:
     # Fuente CNN
     # ------------------------------------------------------------------
     def _iniciar_cnn(self):
+        """Carga la CNN del perfil y se suscribe a la imagen de la cámara."""
         from detector_guia_cnn import DetectorGuiaCNN
         from ros_carril import imagen_a_numpy, imagen_en_espejo
         g = self.perfil.guia
@@ -76,6 +81,9 @@ class SuscriptorGuia:
         iniciar_camara(self.nodo, self.perfil, log=self._log)
 
     def _callback_imagen(self, msg):
+        """Ejecuta la CNN como mucho cada cnn_periodo_s sobre la imagen (volteada si hace
+        falta) y convierte la detección al formato de DetectedObject.
+        """
         t_llegada = time.monotonic()
         if t_llegada - self._t_ultima_inferencia < self.cnn_periodo:
             return
@@ -94,6 +102,7 @@ class SuscriptorGuia:
         self._callback_deteccion(det, t_llegada)
 
     def _callback_deteccion(self, det, t_llegada):
+        """Registra una detección (de la CNN) y la pasa a la percepción del guía."""
         self.n_mensajes += 1
         self.ultimo_mensaje = det
         self.percepcion.actualizar(det, t_llegada=t_llegada)
@@ -121,9 +130,11 @@ class SuscriptorGuia:
         return bool(respuesta is not None and respuesta.success)
 
     def reiniciar(self):
+        """Reinicia la percepción del guía al empezar un episodio."""
         self.percepcion.reiniciar(time.monotonic())
 
     def observar(self):
+        """Observación normalizada del guía en este instante."""
         return self.percepcion.observar(time.monotonic())
 
     def esperar_guia(self, timeout_s, spin=None):

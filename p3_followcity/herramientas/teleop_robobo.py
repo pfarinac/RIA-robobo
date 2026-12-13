@@ -48,6 +48,7 @@ class Robot:
     """Envoltorio de robobopy: una sola orden a la vez y parada automática."""
 
     def __init__(self, rob):
+        """Envuelve el robot de robobopy y arranca el hilo de seguridad."""
         self.rob = rob
         self.cerrojo = threading.Lock()
         self.ultima_orden = 0.0
@@ -55,6 +56,7 @@ class Robot:
         threading.Thread(target=self._vigilar, daemon=True).start()
 
     def mover(self, izq, der):
+        """Velocidad de cada rueda (-100 a 100); solo envía la orden si cambia."""
         izq, der = int(max(-100, min(100, izq))), int(max(-100, min(100, der)))
         with self.cerrojo:
             self.ultima_orden = time.monotonic()
@@ -66,19 +68,23 @@ class Robot:
                 self.ruedas = (izq, der)
 
     def parar(self):
+        """Detiene los motores."""
         with self.cerrojo:
             self.rob.stopMotors()
             self.ruedas = (0, 0)
 
     def pan(self, grados):
+        """Mueve el pan a los grados indicados (limitado a ±160)."""
         with self.cerrojo:
             self.rob.movePanTo(int(max(-160, min(160, grados))), 40, False)
 
     def tilt(self, grados):
+        """Mueve el tilt a los grados indicados (limitado a 5-105)."""
         with self.cerrojo:
             self.rob.moveTiltTo(int(max(5, min(105, grados))), 40, False)
 
     def bateria(self):
+        """Nivel de batería de la base y del teléfono (diccionario vacío si falla)."""
         with self.cerrojo:
             try:
                 return {'base': self.rob.readBatteryLevel('base'),
@@ -88,6 +94,7 @@ class Robot:
 
     def _vigilar(self):
         # Para el robot si la página deja de mandar órdenes.
+        """Hilo de seguridad: para el robot si dejan de llegar órdenes."""
         while True:
             time.sleep(0.1)
             if self.ruedas != (0, 0) and time.monotonic() - self.ultima_orden > PARADA_SIN_ORDENES_S:
@@ -107,9 +114,11 @@ class Camara:
     """Última imagen de la cámara del robot, en JPEG."""
 
     def __init__(self, video):
+        """video: flujo de vídeo de robobopy."""
         self.video = video
 
     def jpeg(self):
+        """Última imagen de la cámara en JPEG (reducida a 480 px de ancho)."""
         import cv2
         img = self.video.getImage()
         if img is None:
@@ -122,7 +131,9 @@ class Camara:
 
 
 class CamaraSimulada:
+    """Cámara falsa para probar la página sin robot."""
     def jpeg(self):
+        """Imagen sintética en JPEG."""
         try:
             import cv2
             import numpy as np
@@ -371,11 +382,14 @@ estado(); setInterval(estado, 10000);
 
 
 def crear_manejador(robot, camara):
+    """Crea el manejador HTTP de la página de control con el robot y la cámara dados."""
     class Manejador(BaseHTTPRequestHandler):
+        """Servidor de la página de botones/joystick, las órdenes y el vídeo MJPEG."""
         def log_message(self, *args):          # sin una línea por petición
             pass
 
         def _responder(self, codigo, tipo, cuerpo):
+            """Envía una respuesta HTTP completa."""
             self.send_response(codigo)
             self.send_header('Content-Type', tipo)
             self.send_header('Cache-Control', 'no-store')
@@ -384,6 +398,7 @@ def crear_manejador(robot, camara):
             self.wfile.write(cuerpo)
 
         def do_GET(self):
+            """Atiende la página, las órdenes de movimiento, pan/tilt, batería y vídeo."""
             url = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             try:
@@ -414,6 +429,7 @@ def crear_manejador(robot, camara):
 
         def _video(self):
             # MJPEG: el navegador muestra cada imagen nueva en la misma etiqueta <img>.
+            """Emite la cámara como MJPEG mientras el navegador siga conectado."""
             self.send_response(200)
             self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=imagen')
             self.send_header('Cache-Control', 'no-store')
@@ -430,6 +446,7 @@ def crear_manejador(robot, camara):
 
 def ip_local():
     # IP del portátil en la red (no envía nada: sólo pregunta qué interfaz usaría).
+    """IP del ordenador en la red local."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(('8.8.8.8', 80))
@@ -441,6 +458,7 @@ def ip_local():
 
 
 def main():
+    """Conecta con el Robobo y sirve la página de control en el navegador."""
     ap = argparse.ArgumentParser(description='Control remoto del Robobo desde el navegador.')
     ap.add_argument('--ip', help='IP que muestra la app de Robobo')
     ap.add_argument('--puerto', type=int, default=8000, help='puerto de la página (8000)')

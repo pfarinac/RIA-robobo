@@ -24,6 +24,7 @@ from perfil import anadir_argumento_perfil, cargar_perfil
 
 
 def main():
+    """Hace avanzar el robot en línea recta a la velocidad y durante el tiempo indicados."""
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--velocidad', type=float, default=0.05,
@@ -51,6 +52,7 @@ def main():
     periodo = float(perfil.seguridad.periodo_reenvio_cmd_vel_s)
 
     def publicar(lineal):
+        """Publica una velocidad lineal (m/s) aplicando la escala del perfil."""
         mensaje = Twist()
         mensaje.linear.x = float(lineal * perfil.politica.escala_v)
         publicador.publish(mensaje)

@@ -49,6 +49,7 @@ CAMPOS_CSV = ['fecha', 'perfil', 'distancia_m', 'lateral_m', 'muestra',
 
 
 def monitor(nodo, sub, periodo_s):
+    """Imprime periódicamente las detecciones del guía y su observación normalizada."""
     maximos = {'x': 0, 'y': 0, 'width': 0, 'height': 0}
     etiquetas = {}
     ultimo_print = 0.0
@@ -92,6 +93,9 @@ def monitor(nodo, sub, periodo_s):
 
 
 def calibrar(nodo, sub, args):
+    """Recoge detecciones con el guía a una distancia conocida y las añade al CSV de
+    calibración.
+    """
     ruta = Path(args.salida)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     nuevo = not ruta.exists()
@@ -134,6 +138,7 @@ def calibrar(nodo, sub, args):
 
 
 def main():
+    """Monitor de detecciones del guía, o recogida de muestras de calibración."""
     parser = anadir_argumento_perfil(argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--calibrar', action='store_true')

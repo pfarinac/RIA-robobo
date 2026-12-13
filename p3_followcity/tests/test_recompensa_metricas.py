@@ -22,6 +22,7 @@ def paso(t=0.0, visible=1.0, tam=0.2, perdido=0.0, valido=1.0, validez=0.9, desp
 
 
 def test_recompensa_mayor_en_situacion_ideal():
+    """La recompensa es mayor con separación y carril ideales."""
     e = Evaluador(P)
     ideal, _ = e.recompensa(paso(distancia_m=0.40, lateral_m=0.0), '')
     lejos, _ = e.recompensa(paso(distancia_m=0.70, lateral_m=0.0), '')
@@ -31,6 +32,7 @@ def test_recompensa_mayor_en_situacion_ideal():
 
 
 def test_sin_privilegiada_usa_percepcion():
+    """Sin información privilegiada la recompensa usa la percepción."""
     e = Evaluador(P)
     r_bien, d = e.recompensa(paso(tam=P.guia.tamano_objetivo_norm, desp=0.0), '')
     r_mal, _ = e.recompensa(paso(visible=0.0, tam=0.0, desp=0.6), '')
@@ -38,12 +40,14 @@ def test_sin_privilegiada_usa_percepcion():
 
 
 def test_fin_penaliza():
+    """Terminar por fallo resta la penalización de fin."""
     e = Evaluador(P)
     r, d = e.recompensa(paso(distancia_m=0.4, lateral_m=0.0), 'contacto')
     assert d['fin'] == -P.recompensa.penalizacion_fin and r < 0
 
 
 def test_parar_con_guia_parado_se_premia():
+    """Estar quieto con el guía parado y cerca se premia."""
     e = Evaluador(P)
     quieto, _ = e.recompensa(paso(v=0.0, distancia_m=0.38, lateral_m=0.0, guia_parado=True), '')
     moviendo, _ = e.recompensa(paso(v=P.politica.v_max_m_s, distancia_m=0.38, lateral_m=0.0,
@@ -52,6 +56,7 @@ def test_parar_con_guia_parado_se_premia():
 
 
 def test_parada_operativa():
+    """Las paradas operativas saltan por contacto, guía perdido y carril perdido."""
     e = Evaluador(P)
     s = P.seguridad
     assert e.parada_operativa(paso()) == ''
@@ -67,6 +72,7 @@ def test_parada_operativa():
 
 
 def test_tiempo_sin_carril_cuenta_desde_que_el_guia_deja_de_tapar():
+    """El tiempo sin carril cuenta desde que el guía deja de tapar las líneas."""
     e = Evaluador(P)
     s = P.seguridad
     cerca = P.metricas.tamano_cerca_parada + 0.05
@@ -79,6 +85,7 @@ def test_tiempo_sin_carril_cuenta_desde_que_el_guia_deja_de_tapar():
 
 
 def test_acercamiento_da_gradiente_lejos():
+    """El término de acercamiento crece al acercarse aunque el guía esté lejos."""
     e = Evaluador(P)
     r6, _ = e.recompensa(paso(distancia_m=0.60, lateral_m=0.0), '')
     r8, d = e.recompensa(paso(distancia_m=0.80, lateral_m=0.0), '')
@@ -86,6 +93,7 @@ def test_acercamiento_da_gradiente_lejos():
 
 
 def test_salidas_de_carril_y_contactos():
+    """Se cuentan salidas de carril y contactos como eventos."""
     e = Evaluador(P)
     laterales = [0.0, 0.2, 0.2, 0.0, 0.2, 0.0]
     for i, lat in enumerate(laterales):
@@ -99,6 +107,7 @@ def test_salidas_de_carril_y_contactos():
 
 
 def test_parada_superada_con_verdad():
+    """Una parada del guía sin contacto y sin fallo posterior cuenta como superada."""
     e = Evaluador(P)
     t = 0.0
     for _ in range(4):                     # guía en marcha
@@ -116,6 +125,7 @@ def test_parada_superada_con_verdad():
 
 
 def test_parada_no_superada_si_hay_contacto():
+    """Una parada con contacto no cuenta como superada."""
     e = Evaluador(P)
     t = 0.0
     for d in (0.4, 0.3, 0.10, 0.3):        # se para el guía y el seguidor le toca

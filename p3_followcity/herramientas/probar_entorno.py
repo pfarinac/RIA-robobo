@@ -23,6 +23,7 @@ from perfil import anadir_argumento_perfil, cargar_perfil  # noqa: E402
 
 
 def main():
+    """Ejecuta unos episodios con una política sencilla para comprobar el entorno."""
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--episodios', type=int, default=2)

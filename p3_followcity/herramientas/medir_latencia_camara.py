@@ -36,11 +36,13 @@ from ros_camara import iniciar_camara  # noqa: E402
 
 
 def reducida(msg):
+    """Imagen en gris y reducida para comparar fotogramas rápidamente."""
     gris = cv2.cvtColor(imagen_a_numpy(msg), cv2.COLOR_BGR2GRAY)
     return cv2.resize(gris, (60, 80), interpolation=cv2.INTER_AREA).astype(np.float32)
 
 
 def main():
+    """Mide el retardo de la cámara: ordena un giro y cronometra cuándo cambia la imagen."""
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument('--repeticiones', type=int, default=3)
@@ -57,6 +59,7 @@ def main():
     estado = {'n': 0}
 
     def cb(msg):
+        """Guarda la última imagen y su instante de llegada."""
         estado.update(n=estado['n'] + 1, msg=msg, t=time.monotonic())
 
     nodo.create_subscription(Image, perfil.topic('topic_imagen'), cb, 1)
@@ -65,11 +68,13 @@ def main():
     periodo = float(perfil.seguridad.periodo_reenvio_cmd_vel_s)
 
     def spin(s):
+        """Procesa callbacks de ROS 2 durante s segundos."""
         fin = time.monotonic() + s
         while time.monotonic() < fin:
             rclpy.spin_once(nodo, timeout_sec=0.02)
 
     def publicar(w):
+        """Publica una velocidad angular en cmd_vel."""
         t = Twist()
         t.angular.z = float(w)
         pub.publish(t)

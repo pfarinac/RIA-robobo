@@ -58,11 +58,13 @@ IGNORAR_MOTIVOS = {'cambio_de_modo', 'reinicio', 'interrumpido'}
 # Lectura
 # ----------------------------------------------------------------------
 def leer_csv(ruta):
+    """Lee un CSV como lista de diccionarios."""
     with open(ruta, encoding='utf-8') as f:
         return list(csv.DictReader(f))
 
 
 def num(fila, clave, defecto=float('nan')):
+    """Valor numérico de una columna, o el valor por defecto si no es un número."""
     v = fila.get(clave, '')
     try:
         return float(v)
@@ -71,6 +73,7 @@ def num(fila, clave, defecto=float('nan')):
 
 
 def motivo(fila):
+    """Motivo de fin de un episodio ("completado" si llegó al límite de tiempo)."""
     m = (fila.get('motivo_fin') or '').strip()
     if not m and num(fila, 'completado_sin_intervencion', 0) >= 1:
         return 'completado'
@@ -84,6 +87,7 @@ def episodios_validos(carpeta):
 
 
 def ruta(p):
+    """Ruta relativa a p3_followcity, o la absoluta tal cual."""
     p = Path(p)
     return p if p.is_absolute() else CARPETA / p
 
@@ -92,6 +96,7 @@ def ruta(p):
 # Estilo común
 # ----------------------------------------------------------------------
 def estilo():
+    """Estilo común de las figuras."""
     plt.rcParams.update({
         'font.size': 9, 'axes.titlesize': 10, 'axes.labelsize': 9,
         'axes.edgecolor': REJILLA, 'axes.labelcolor': TEXTO_2, 'axes.titlecolor': TEXTO,
@@ -105,6 +110,7 @@ def estilo():
 
 
 def guardar(fig, salida, nombre):
+    """Guarda la figura en PNG y PDF."""
     for ext in ('png', 'pdf'):
         fig.savefig(salida / '{}.{}'.format(nombre, ext))
     plt.close(fig)
@@ -112,6 +118,7 @@ def guardar(fig, salida, nombre):
 
 
 def media_movil(x, ventana):
+    """Media móvil de los últimos "ventana" valores, ignorando NaN."""
     x = np.asarray(x, float)
     out = np.empty_like(x)
     for i in range(len(x)):
@@ -123,6 +130,7 @@ def media_movil(x, ventana):
 # Figura 1: curvas de aprendizaje
 # ----------------------------------------------------------------------
 def cargar_entrenamientos(cfg):
+    """Carga los episodios de cada entrenamiento listado en la configuración."""
     datos = []
     for i, exp in enumerate(cfg['entrenamientos']):
         eps, cortes = [], []
@@ -136,6 +144,7 @@ def cargar_entrenamientos(cfg):
 
 
 def fig_curvas(datos, salida, ventana):
+    """Figura de curvas de aprendizaje: duración y completados en media móvil."""
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7.0, 5.4), sharex=True)
     for d in datos:
         x = np.arange(1, len(d['eps']) + 1)
@@ -178,6 +187,7 @@ def fig_curvas(datos, salida, ventana):
 # Figura 2: motivos de fin por bloques
 # ----------------------------------------------------------------------
 def fig_motivos(datos, salida, bloque):
+    """Figura de motivos de fin por bloques de episodios."""
     fig, axes = plt.subplots(1, len(datos), figsize=(7.0, 2.9), sharey=True, squeeze=False)
     for ax, d in zip(axes[0], datos):
         n = len(d['eps'])
@@ -211,6 +221,7 @@ def fig_motivos(datos, salida, bloque):
 # Evaluaciones: métricas, tabla y figura 3
 # ----------------------------------------------------------------------
 def metricas_evaluacion(carpeta):
+    """Métricas medias de una carpeta de evaluación."""
     eps = episodios_validos(carpeta)
     n = len(eps)
     paradas = sum(num(e, 'paradas_guia', 0) for e in eps)
@@ -234,11 +245,13 @@ def metricas_evaluacion(carpeta):
 
 
 def fmt(x, dec=1):
+    """Número con coma decimal, o "—" si falta."""
     return '—' if x is None or (isinstance(x, float) and math.isnan(x)) else \
         ('{:.%df}' % dec).format(x).replace('.', ',')
 
 
 def tabla_evaluacion(evals, salida):
+    """Escribe la tabla de resultados de las evaluaciones (Markdown y CSV)."""
     cab = ['Controlador', 'Recorridos', 'Completados', 'Contactos', 'Paradas superadas',
            'Pasos fuera de carril (%)', 'Salidas de carril', 'Separación en banda (%)',
            'Separación media (m)', 'Desviación media (°)', 'Duración media (s)']
@@ -265,6 +278,7 @@ def tabla_evaluacion(evals, salida):
 
 
 def fig_evaluacion(evals, salida):
+    """Figura de barras con las métricas de cada evaluación."""
     paneles = [
         ('completados_pct', '(a) Recorridos completados (%)', 100),
         ('paradas_pct', '(b) Paradas del guía superadas (%)', 100),
@@ -299,6 +313,7 @@ def fig_evaluacion(evals, salida):
 # Figura 4: un recorrido de evaluación
 # ----------------------------------------------------------------------
 def fig_recorrido(cfg_rec, salida, metricas_cfg):
+    """Figura de un recorrido de evaluación: separación y velocidades."""
     filas = leer_csv(ruta(cfg_rec['carpeta']) / 'pasos.csv')
     filas = [f for f in filas if int(num(f, 'episodio', -1)) == int(cfg_rec['episodio'])]
     if not filas:
@@ -347,6 +362,7 @@ def fig_recorrido(cfg_rec, salida, metricas_cfg):
 
 # ----------------------------------------------------------------------
 def tabla_entrenamiento(datos, salida):
+    """Escribe la tabla de episodios, pasos y horas de cada entrenamiento."""
     with open(salida / 'tabla_entrenamiento.md', 'w', encoding='utf-8') as f:
         f.write('| Versión | Episodios | Pasos | Horas de simulación | Completados (últimos 50) |\n'
                 '|---|---|---|---|---|\n')
@@ -362,6 +378,7 @@ def tabla_entrenamiento(datos, salida):
 
 
 def main():
+    """Genera las figuras y tablas listadas en figuras_config.json."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--config', default=str(CARPETA / 'herramientas' / 'figuras_config.json'))
     p.add_argument('--salida', default='figuras')

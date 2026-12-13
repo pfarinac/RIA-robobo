@@ -30,6 +30,11 @@ class DetectorGuiaCNN:
     """Envuelve un modelo YOLO de ultralytics y devuelve la mejor caja."""
 
     def __init__(self, ruta_modelo, imgsz=320, confianza_min=0.5, dispositivo='cpu'):
+        """Carga los pesos YOLOv8 del detector propio del guía.
+
+        ruta_modelo: archivo .pt entrenado con entrenar_detector_guia.py; imgsz: tamaño de
+        entrada de la red (px); confianza_min: confianza mínima (0-1); dispositivo: cpu o cuda.
+        """
         ruta = Path(ruta_modelo)
         if not ruta.is_file():
             raise ErrorDetector(
@@ -75,6 +80,7 @@ class DetectorGuiaCNN:
 
 
 def main():
+    """Prueba por línea de comandos: detecta el guía en las imágenes indicadas."""
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(1)

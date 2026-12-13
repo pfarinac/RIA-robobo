@@ -23,6 +23,7 @@ def det(x=240, y=320, w=64, h=48, conf=0.9, label='robobo', ts=1):
 
 # ---------------------------------------------------------------- perfiles
 def test_perfiles_validos_y_con_unidades():
+    """Los dos perfiles cargan y todos sus parámetros tienen unidad."""
     for nombre in ('sim', 'real'):
         p = cargar_perfil(nombre)
         assert p.nombre == nombre
@@ -41,12 +42,14 @@ SOLO_REAL = {'srv_iniciar_camara', 'espejo', 'fondo_min_frac', 'ir_virtual_activ
 
 
 def test_mismas_claves_en_sim_y_real():
+    """Simulación y real tienen las mismas claves, salvo las propias del real."""
     sim, real = cargar_perfil('sim').datos, cargar_perfil('real').datos
     for seccion in ('ros', 'camara', 'carril', 'guia', 'politica', 'seguridad'):
         assert set(sim[seccion]) == set(real[seccion]) - SOLO_REAL, seccion
 
 
 def test_perfil_sin_unidad_se_rechaza():
+    """Un parámetro sin unidad en _doc hace fallar la carga."""
     datos = cargar_perfil('sim').datos
     datos = json.loads(json.dumps(datos))
     datos['guia']['nuevo_parametro'] = 3
@@ -61,6 +64,7 @@ def test_perfil_sin_unidad_se_rechaza():
 
 
 def test_perfil_incoherente_se_rechaza():
+    """Valores incoherentes del perfil se rechazan al cargar."""
     datos = json.loads(json.dumps(cargar_perfil('sim').datos))
     datos['politica']['v_min_m_s'] = 0.5
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
@@ -75,12 +79,14 @@ def test_perfil_incoherente_se_rechaza():
 
 # ---------------------------------------------------------------- guía
 def percepcion(**cambios):
+    """Percepción del guía con el perfil de simulación y los cambios indicados."""
     g = cargar_perfil('sim').guia.como_dict()
     g.update(cambios)
     return PercepcionGuia(g)
 
 
 def test_normalizacion_basica():
+    """Posición y tamaño del guía se normalizan como indica el perfil."""
     p = percepcion()
     p.reiniciar(0.0)
     assert p.actualizar(det(x=240), t_llegada=0.0)
@@ -96,6 +102,7 @@ def test_normalizacion_basica():
 
 
 def test_metricas_y_escala():
+    """La métrica y la escala del tamaño se aplican correctamente."""
     assert abs(percepcion(metrica_tamano='altura').tamano_aparente(64, 64) - 0.1) < 1e-9
     assert abs(percepcion(metrica_tamano='ancho').tamano_aparente(48, 64) - 0.1) < 1e-9
     assert abs(percepcion(metrica_tamano='raiz_area', escala_tamano=2.0).tamano_aparente(64, 48) - 0.2) < 1e-9
@@ -103,6 +110,7 @@ def test_metricas_y_escala():
 
 
 def test_filtros_confianza_y_etiqueta():
+    """Se descartan detecciones con poca confianza o etiqueta no válida."""
     p = percepcion(etiquetas_validas=['Robobo'])
     p.reiniciar(0.0)
     assert not p.actualizar(det(conf=0.4), 0.0)
@@ -134,6 +142,7 @@ def test_detecciones_repetidas_caducan():
 
 
 def test_timestamp_cero_cuenta_como_nueva():
+    """La primera detección cuenta como nueva aunque su timestamp sea 0."""
     p = percepcion()
     p.reiniciar(0.0)
     assert p.actualizar(det(ts=0), 0.0)
@@ -141,6 +150,7 @@ def test_timestamp_cero_cuenta_como_nueva():
 
 
 def test_sin_detecciones_desde_el_inicio():
+    """Sin detecciones el guía no es visible y crece el tiempo perdido."""
     p = percepcion(tiempo_perdido_max_s=3.0)
     p.reiniciar(100.0)
     o = p.observar(101.5)
@@ -149,6 +159,7 @@ def test_sin_detecciones_desde_el_inicio():
 
 
 def test_fuera_de_imagen():
+    """Una caja fuera de la imagen se descarta."""
     p = percepcion()
     p.reiniciar(0.0)
     assert not p.actualizar(det(x=900), 0.0)
@@ -156,6 +167,7 @@ def test_fuera_de_imagen():
 
 
 def test_suavizado():
+    """El suavizado exponencial de la posición funciona según suavizado_alfa."""
     p = percepcion(suavizado_alfa=0.5)
     p.reiniciar(0.0)
     p.actualizar(det(x=240, ts=1), 0.0)
@@ -164,6 +176,7 @@ def test_suavizado():
 
 
 def test_registro_plano():
+    """El registro del guía es un diccionario plano con prefijo guia_."""
     p = percepcion()
     p.reiniciar(0.0)
     p.actualizar(det(), 0.0)

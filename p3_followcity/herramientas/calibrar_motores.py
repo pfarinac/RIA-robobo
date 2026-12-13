@@ -50,6 +50,7 @@ CAMPOS = ['fecha', 'perfil', 'modo', 'consigna', 'segundos', 'medida', 'unidad',
 
 
 def mover(nodo, pub, v, w, segundos, periodo):
+    """Publica (v, w) en cmd_vel durante los segundos indicados y después detiene el robot."""
     msg = Twist()
     msg.linear.x, msg.angular.z = float(v), float(w)
     fin = time.monotonic() + segundos
@@ -66,6 +67,7 @@ def mover(nodo, pub, v, w, segundos, periodo):
 
 
 def pedir_float(texto):
+    """Pide un número por teclado hasta que se escriba uno válido."""
     while True:
         r = input(texto).strip().replace(',', '.')
         try:
@@ -75,6 +77,9 @@ def pedir_float(texto):
 
 
 def main():
+    """Mueve el robot con una consigna conocida, pide la distancia o el ángulo medidos y
+    calcula la escala de v o de w (con --escribir la guarda en el perfil).
+    """
     p = anadir_argumento_perfil(argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     p.add_argument('--modo', choices=['recta', 'giro'], required=True)

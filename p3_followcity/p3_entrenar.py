@@ -84,6 +84,7 @@ HIPER_SAC = dict(
 
 
 def ruta_experimento(semilla):
+    """Carpeta de modelos y puntos de control de una semilla."""
     return RUTA_MODELOS / 'p3_sac_seed{}'.format(semilla)
 
 
@@ -104,6 +105,7 @@ OPCIONES_PUENTE = {}  # lo fijan --ip-puente y --puente-externo
 
 
 def crear_entorno(perfil, modo, configuracion, carpeta_registros, etiqueta, semilla):
+    """Crea el entorno FollowCityP3Env con las opciones de línea de comandos."""
     from follow_city_p3_env import FollowCityP3Env
     env = FollowCityP3Env(perfil, modo=modo, configuracion=configuracion,
                           carpeta_registros=carpeta_registros, etiqueta=etiqueta,
@@ -123,6 +125,7 @@ def ruta_tensorboard(ruta):
 
 
 def construir_sac(env, semilla, tensorboard_log):
+    """Crea un modelo SAC nuevo (MlpPolicy) con los hiperparámetros de HIPER_SAC."""
     from stable_baselines3 import SAC
     return SAC('MlpPolicy', env, verbose=1, tensorboard_log=ruta_tensorboard(tensorboard_log),
                seed=semilla, **HIPER_SAC)
@@ -214,6 +217,7 @@ def modo_entrenar(args, continuar=None):
         detiene el entrenamiento al alcanzar el objetivo."""
 
         def __init__(self, objetivo, previos):
+            """objetivo: episodios totales a entrenar; previos: episodios ya hechos (al reanudar)."""
             super().__init__()
             self.objetivo, self.completados = objetivo, previos
             self.recompensa, self.pasos = 0.0, 0
@@ -221,6 +225,9 @@ def modo_entrenar(args, continuar=None):
             self.guardado = previos
 
         def _on_step(self):
+            """Se llama en cada paso: acumula recompensa y, al terminar un episodio, imprime su
+            resumen, lo envía a TensorBoard y guarda puntos de control.
+            """
             for r, terminado, info in zip(self.locals['rewards'], self.locals['dones'],
                                           self.locals['infos']):
                 self.recompensa += float(r)
@@ -259,6 +266,9 @@ def modo_entrenar(args, continuar=None):
 
 def _entrenar(args, continuar, perfil, dir_exp, nombre_exp, episodios_previos,
               env_base, env, EpisodiosCallback):
+    """Bucle de entrenamiento: crea o reanuda el modelo SAC, entrena por episodios y guarda
+    el modelo, el buffer y el estado aunque se interrumpa.
+    """
     from stable_baselines3 import SAC
     modelo, callback, error_ros = None, None, None
     try:
@@ -399,6 +409,9 @@ def evaluar(env, politica, episodios, titulo, configuracion, etiqueta):
 
 # ----------------------------------------------------------------------
 def main():
+    """Punto de entrada: interpreta los argumentos y lanza el modo elegido
+    (--calibrar, --entrenar, --continuar o --evaluar).
+    """
     parser = anadir_argumento_perfil(argparse.ArgumentParser(
         description='Seguimiento del guía en la RoboboCity con SAC (P3).'))
     modos = parser.add_mutually_exclusive_group(required=True)

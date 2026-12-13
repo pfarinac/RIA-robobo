@@ -23,6 +23,9 @@ _ULTIMO_INTENTO = {}
 
 
 def _tipo_servicio(nodo, nombre):
+    """Tipo del servicio StartCamera: del paquete de interfaces si está instalado, o
+    consultándolo a ROS 2 por su nombre.
+    """
     try:
         from robobo_ros2_interfaces.srv import StartCamera
         return StartCamera
