@@ -1,0 +1,107 @@
+hueco_s,carpeta,episodio,pasos,duracion_s,motivo,fuera_pct,salidas,contactos,paradas_sup,fase
+99.0,p3_sac_seed2026_evaluacion_C4_20261207_194023,1,51,16.81,contacto,31.372549019607842,4,1,0,"A. v4, IR real
+(07–10/12)"
+60.71799999999999,p3_sac_seed2026_evaluacion_C4_20261207_194023,2,13,4.49,contacto,61.53846153846154,2,1,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261207_200517,1,55,17.97,contacto,12.727272727272727,3,1,0,"A. v4, IR real
+(07–10/12)"
+16.561,p3_sac_seed2026_evaluacion_C4_20261207_200517,2,26,8.78,cierre,19.23076923076923,3,0,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261207_200614,1,58,18.99,guia_perdido,17.24137931034483,4,0,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_085531,1,82,26.83,contacto,0.0,0,1,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_085703,1,12,4.21,contacto,16.666666666666668,2,1,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_085836,1,64,20.89,guia_perdido,15.625,4,0,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_085946,1,83,26.86,guia_perdido,24.096385542168676,6,0,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_090131,1,98,31.55,contacto,14.285714285714286,6,1,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_091115,1,45,14.39,contacto,22.22222222222222,6,1,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261209_091204,1,88,28.19,contacto,3.409090909090909,2,1,1,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2026_evaluacion_C4_20261210_142013,1,44,14.18,contacto,31.818181818181817,4,1,0,"A. v4, IR real
+(07–10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_142110,1,55,17.86,contacto,1.8181818181818181,1,1,0,"B. seed2027, IR real
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_142749,1,54,17.23,contacto,12.962962962962964,2,1,0,"B. seed2027, IR real
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_143133,1,15,5.04,contacto,26.666666666666668,2,1,0,"B. seed2027, IR real
+(10/12)"
+5.178000000000001,p3_sac_seed2027_evaluacion_C4_20261210_143133,2,11,3.75,contacto,27.272727272727273,2,1,0,"B. seed2027, IR real
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_143220,1,22,7.42,contacto,13.636363636363637,2,1,0,"B. seed2027, IR real
+(10/12)"
+4.08,p3_sac_seed2027_evaluacion_C4_20261210_143220,3,40,12.92,contacto,15.0,3,1,0,"B. seed2027, IR real
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_144245,1,44,14.21,contacto,43.18181818181818,6,1,0,"C. IR virtual
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_144755,1,41,13.13,contacto,7.317073170731708,2,1,0,"C. IR virtual
+(10/12)"
+6.465,p3_sac_seed2027_evaluacion_C4_20261210_144755,2,62,20.01,guia_perdido,50.0,5,0,0,"C. IR virtual
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_144903,1,171,54.76,cierre,26.900584795321638,13,0,1,"C. IR virtual
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261210_145426,1,41,13.44,contacto,19.51219512195122,4,1,0,"C. IR virtual
+(10/12)"
+3.8070000000000004,p3_sac_seed2027_evaluacion_C4_20261210_145426,2,365,115.65,cierre,15.616438356164384,15,0,1,"C. IR virtual
+(10/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_165155,1,133,45.62,cierre,6.7669172932330826,2,0,1,"D. Frenar antes, tope IR,
+móvil largo (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_165437,1,29,10.52,contacto,10.344827586206897,1,1,0,"D. Frenar antes, tope IR,
+móvil largo (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_170117,1,38,13.2,cierre,0.0,0,0,0,"D. Frenar antes, tope IR,
+móvil largo (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_170155,1,20,6.78,contacto,15.0,2,1,0,"D. Frenar antes, tope IR,
+móvil largo (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_171139,1,36,12.17,cierre,25.0,3,0,1,"D. Frenar antes, tope IR,
+móvil largo (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_173354,1,30,10.29,cierre,30.0,2,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_173853,1,23,8.28,guia_perdido,34.78260869565217,2,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_173923,1,59,20.84,guia_perdido,28.8135593220339,5,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_174140,1,235,82.53,guia_perdido,18.29787234042553,8,0,3,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_174413,1,206,72.36,guia_perdido,35.43689320388349,27,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_174917,1,57,20.34,guia_perdido,36.8421052631579,11,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_175020,1,152,54.5,guia_perdido,36.18421052631579,22,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+6.338000000000001,p3_sac_seed2027_evaluacion_C4_20261211_175020,2,27,9.54,cierre,14.814814814814815,3,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_175150,1,140,48.84,guia_perdido,42.142857142857146,16,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_175546,1,64,21.75,guia_perdido,12.5,5,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_175659,1,115,41.04,guia_perdido,28.695652173913043,15,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_180337,1,227,77.57,guia_perdido,28.19383259911894,20,0,2,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_180634,1,255,91.28,guia_perdido,33.333333333333336,35,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_181020,1,140,52.39,guia_perdido,10.714285714285714,8,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_182611,1,27,12.36,cierre,22.22222222222222,5,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_182656,1,87,39.74,guia_perdido,20.689655172413794,6,0,2,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_183725,1,70,31.58,contacto,0.0,0,1,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_183930,1,59,25.84,guia_perdido,35.59322033898305,12,0,2,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_184837,1,56,25.79,guia_perdido,33.92857142857143,12,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+61.97200000000001,p3_sac_seed2027_evaluacion_C4_20261211_184837,2,145,65.76,carril_perdido,35.86206896551724,22,0,1,"E. Móvil corto, memoria,
+HSV (11/12)"
+17.662000000000006,p3_sac_seed2027_evaluacion_C4_20261211_184837,3,22,9.75,cierre,27.272727272727273,3,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_185155,1,162,69.56,carril_perdido,54.93827160493827,23,0,4,"E. Móvil corto, memoria,
+HSV (11/12)"
+99.0,p3_sac_seed2027_evaluacion_C4_20261211_190357,1,34,14.78,guia_perdido,41.1764705882353,5,0,0,"E. Móvil corto, memoria,
+HSV (11/12)"

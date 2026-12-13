@@ -147,6 +147,8 @@ class FollowCityP3Env(gym.Env):
         self.episodio = 0
         self.pasos = 0
         self.v_ant, self.w_ant = 0.0, 0.0
+        self._guia_cerca = None          # (tamaño, t) de la última vista fiable del guía cerca
+        self._memoria_cerca = 0.0        # tamaño que se mantiene este paso (0 = sin memoria)
         self.factor_v = self.factor_w = 1.0
         self._sin_sesgos()
         self._t_ep = time.monotonic()
@@ -293,18 +295,63 @@ class FollowCityP3Env(gym.Env):
         if not s.get('ir_virtual_activo', False):
             return ir_real
         ir = max(ir_real, float(s.get('ir_virtual_base', 0.0)))
-        if og.visible and og.tamano > 0 and abs(og.x) <= float(s.get('ir_virtual_x_max', 0.5)):
-            distancia = float(s.ir_virtual_tamano_por_m) / og.tamano
+        tam = 0.0
+        if self._memoria_cerca > 0:
+            tam = self._memoria_cerca          # guía cortado o recién perdido estando cerca
+        elif og.visible and og.tamano > 0 and abs(og.x) <= float(s.get('ir_virtual_x_max', 0.5)):
+            tam = og.tamano
+        if tam > 0:
+            distancia = float(s.ir_virtual_tamano_por_m) / tam
             ir = max(ir, float(np.interp(distancia, s.ir_virtual_dist_m, s.ir_virtual_valor)))
         # Tope: con IR ≥ ~0,45 la política aprendió a girar para esquivar; con 0,2-0,3
         # ya frena a fondo sin girar (probado offline, 10/12).
         return min(float(s.get('ir_obs_max', 1.0)), ir)
 
+    def _memoria_guia_cerca(self, og):
+        """Evita que un guía cercano parezca lejano al salirse por el borde.
+
+        El tamaño se mide con el ancho de la caja. Si el seguidor está parado
+        detrás del guía y gira un poco, el guía se desliza hacia el borde de la
+        imagen y la caja se estrecha porque solo se ve un trozo: el tamaño cae,
+        el IR virtual vuelve a la base y la política arranca contra el guía o la
+        pared (5 evaluaciones del 10-11/12). Con ``seguridad.guia_cerca_memoria_activa``:
+        si la última vista con la caja entera fue cercana (tamaño >=
+        ``guia_cerca_tamano_min``) y ahora la caja toca el borde o el guía se ha
+        perdido, se mantiene ese tamaño (en la observación si es visible y en el
+        IR virtual) durante ``guia_cerca_memoria_s`` como máximo. Con la caja
+        entera no cambia nada."""
+        self._memoria_cerca = 0.0
+        s = self.perfil.seguridad
+        if not s.get('guia_cerca_memoria_activa', False):
+            return og
+        ahora = time.monotonic()
+        if og.visible:
+            b = og.bruta or {}
+            x_px, w_px = b.get('x_px'), b.get('ancho_px')
+            borde = float(s.get('guia_cerca_borde_px', 4.0))
+            ancho = float(self.guia.percepcion.ancho)
+            cortada = (x_px is not None and w_px is not None and
+                       (x_px - w_px / 2.0 <= borde or x_px + w_px / 2.0 >= ancho - borde))
+            if not cortada:
+                cerca = og.tamano >= float(s.get('guia_cerca_tamano_min', 0.45))
+                self._guia_cerca = (og.tamano, ahora) if cerca else None
+                return og
+        if self._guia_cerca is None:
+            return og
+        tam, t = self._guia_cerca
+        if ahora - t > float(s.get('guia_cerca_memoria_s', 4.0)):
+            self._guia_cerca = None
+            return og
+        self._memoria_cerca = tam
+        if og.visible:
+            og.tamano = max(og.tamano, tam)
+        return og
+
     # ------------------------------------------------------------------
     # Observación
     # ------------------------------------------------------------------
     def _observar(self):
-        og = self.guia.observar()
+        og = self._memoria_guia_cerca(self.guia.observar())
         c = self.perfil.carril
         zona = self.guia.percepcion.zona_exclusion(margen_x=c.exclusion_margen_x,
                                                    margen_y_px=c.exclusion_margen_y_px)
@@ -431,6 +478,7 @@ class FollowCityP3Env(gym.Env):
         # visto desde entonces (guía y carril ya válidos al empezar).
         self.evaluador.reiniciar()
         self.v_ant = self.w_ant = 0.0
+        self._guia_cerca, self._memoria_cerca = None, 0.0
         self.pasos = 0
         self.episodio += 1
         self._t_ep = time.monotonic()
@@ -542,7 +590,8 @@ class FollowCityP3Env(gym.Env):
                      'guia_motivo_invalida': og.motivo_invalida, 'guia_edad_s': None
                      if math.isinf(og.edad_s) else og.edad_s,
                      'guia_x_px': b.get('x_px'), 'guia_y_px': b.get('y_px'),
-                     'guia_ancho_px': b.get('ancho_px'), 'guia_alto_px': b.get('alto_px')})
+                     'guia_ancho_px': b.get('ancho_px'), 'guia_alto_px': b.get('alto_px'),
+                     'guia_memoria_cerca': self._memoria_cerca})
         fila.update(oc.registro() if isinstance(oc, ObservacionCarril) else {})
         fila.update({'ir_frontal': ir, 'recompensa': r,
                      'fuera_carril_verdad': None if verdad is None else int(verdad),
